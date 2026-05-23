@@ -1,0 +1,659 @@
+@prefix rr: <http://www.w3.org/ns/r2rml#> .
+@prefix rml: <http://semweb.mmlab.be/ns/rml#> .
+@prefix ql: <http://semweb.mmlab.be/ns/ql#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix sbml: <https://w3id.org/pbpk-rdf/sbml#> .
+@prefix pbpkrdf: <https://w3id.org/pbpk-rdf/schema#> .
+@prefix pbpko: <http://purl.obolibrary.org/obo/> .
+
+# Core maps: only required attributes and pipeline-added metadata.
+# Optional SBML attributes are mapped in separate triples maps below,
+# each using an XPath predicate so Morph-KGC skips absent attributes.
+
+<#ModelMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@id}/model" ;
+        rr:class sbml:Model, pbpko:PBPKO_00003
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate rdfs:label ;
+        rr:objectMap [ rml:reference "@label" ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:id ;
+        rr:objectMap [ rml:reference "@id" ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate dcterms:source ;
+        rr:objectMap [ rml:reference "@sourceFile" ]
+    ] .
+
+<#ModelSubstanceUnitsMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model[@substanceUnits]"
+    ] ;
+    rr:subjectMap [ rr:template "https://w3id.org/pbpk-model/{@id}/model" ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:substanceUnits ;
+        rr:objectMap [ rml:reference "@substanceUnits" ]
+    ] .
+
+<#ModelTimeUnitsMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model[@timeUnits]"
+    ] ;
+    rr:subjectMap [ rr:template "https://w3id.org/pbpk-model/{@id}/model" ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:timeUnits ;
+        rr:objectMap [ rml:reference "@timeUnits" ]
+    ] .
+
+<#ModelVolumeUnitsMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model[@volumeUnits]"
+    ] ;
+    rr:subjectMap [ rr:template "https://w3id.org/pbpk-model/{@id}/model" ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:volumeUnits ;
+        rr:objectMap [ rml:reference "@volumeUnits" ]
+    ] .
+
+<#CompartmentMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfCompartments/compartment"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/compartment/{@id}" ;
+        rr:class sbml:Compartment
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate rdfs:label ;
+        rr:objectMap [ rml:reference "@label" ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:id ;
+        rr:objectMap [ rml:reference "@id" ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate pbpkrdf:isComponentOf ;
+        rr:objectMap [
+            rr:template "https://w3id.org/pbpk-model/{@modelId}/model" ;
+            rr:termType rr:IRI
+        ]
+    ] .
+
+<#CompartmentMetaidMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfCompartments/compartment[@metaid]"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/compartment/{@id}"
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:metaid ;
+        rr:objectMap [ rml:reference "@metaid" ]
+    ] .
+
+<#CompartmentSizeMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfCompartments/compartment[@size]"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/compartment/{@id}"
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:size ;
+        rr:objectMap [ rml:reference "@size"; rr:datatype xsd:decimal ]
+    ] .
+
+<#CompartmentSpatialDimensionsMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfCompartments/compartment[@spatialDimensions]"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/compartment/{@id}"
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:spatialDimensions ;
+        rr:objectMap [ rml:reference "@spatialDimensions"; rr:datatype xsd:integer ]
+    ] .
+
+<#CompartmentUnitsMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfCompartments/compartment[@units]"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/compartment/{@id}"
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:units ;
+        rr:objectMap [ rml:reference "@units" ]
+    ] .
+
+<#CompartmentConstantMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfCompartments/compartment[@constant]"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/compartment/{@id}"
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:constant ;
+        rr:objectMap [ rml:reference "@constant"; rr:datatype xsd:boolean ]
+    ] .
+
+<#SpeciesMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfSpecies/species"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/species/{@id}" ;
+        rr:class sbml:Species
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate rdfs:label ;
+        rr:objectMap [ rml:reference "@label" ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:id ;
+        rr:objectMap [ rml:reference "@id" ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate pbpkrdf:isComponentOf ;
+        rr:objectMap [
+            rr:template "https://w3id.org/pbpk-model/{@modelId}/model" ;
+            rr:termType rr:IRI
+        ]
+    ] .
+
+<#SpeciesInCompartmentMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfSpecies/species[@compartment]"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/species/{@id}"
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:inCompartment ;
+        rr:objectMap [
+            rr:template "https://w3id.org/pbpk-model/{@modelId}/compartment/{@compartment}" ;
+            rr:termType rr:IRI
+        ]
+    ] .
+
+<#SpeciesMetaidMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfSpecies/species[@metaid]"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/species/{@id}"
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:metaid ;
+        rr:objectMap [ rml:reference "@metaid" ]
+    ] .
+
+<#SpeciesInitialAmountMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfSpecies/species[@initialAmount]"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/species/{@id}"
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:initialAmount ;
+        rr:objectMap [ rml:reference "@initialAmount"; rr:datatype xsd:decimal ]
+    ] .
+
+<#SpeciesSubstanceUnitsMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfSpecies/species[@substanceUnits]"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/species/{@id}"
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:substanceUnits ;
+        rr:objectMap [ rml:reference "@substanceUnits" ]
+    ] .
+
+<#SpeciesHasOnlySubstanceUnitsMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfSpecies/species[@hasOnlySubstanceUnits]"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/species/{@id}"
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:hasOnlySubstanceUnits ;
+        rr:objectMap [ rml:reference "@hasOnlySubstanceUnits"; rr:datatype xsd:boolean ]
+    ] .
+
+<#SpeciesBoundaryConditionMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfSpecies/species[@boundaryCondition]"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/species/{@id}"
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:boundaryCondition ;
+        rr:objectMap [ rml:reference "@boundaryCondition"; rr:datatype xsd:boolean ]
+    ] .
+
+<#SpeciesConstantMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfSpecies/species[@constant]"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/species/{@id}"
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:constant ;
+        rr:objectMap [ rml:reference "@constant"; rr:datatype xsd:boolean ]
+    ] .
+
+<#ParameterMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfParameters/parameter"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/parameter/{@id}" ;
+        rr:class sbml:Parameter
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate rdfs:label ;
+        rr:objectMap [ rml:reference "@label" ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:id ;
+        rr:objectMap [ rml:reference "@id" ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate pbpkrdf:isComponentOf ;
+        rr:objectMap [
+            rr:template "https://w3id.org/pbpk-model/{@modelId}/model" ;
+            rr:termType rr:IRI
+        ]
+    ] .
+
+<#ParameterMetaidMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfParameters/parameter[@metaid]"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/parameter/{@id}"
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:metaid ;
+        rr:objectMap [ rml:reference "@metaid" ]
+    ] .
+
+<#ParameterValueMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfParameters/parameter[@value]"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/parameter/{@id}"
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:value ;
+        rr:objectMap [ rml:reference "@value"; rr:datatype xsd:decimal ]
+    ] .
+
+<#ParameterUnitsMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfParameters/parameter[@units]"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/parameter/{@id}"
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:units ;
+        rr:objectMap [ rml:reference "@units" ]
+    ] .
+
+<#ParameterConstantMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfParameters/parameter[@constant]"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/parameter/{@id}"
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:constant ;
+        rr:objectMap [ rml:reference "@constant"; rr:datatype xsd:boolean ]
+    ] .
+
+<#UnitDefinitionMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfUnitDefinitions/unitDefinition"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/unit/{@id}" ;
+        rr:class sbml:UnitDefinition
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate rdfs:label ;
+        rr:objectMap [ rml:reference "@id" ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:id ;
+        rr:objectMap [ rml:reference "@id" ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate pbpkrdf:isComponentOf ;
+        rr:objectMap [
+            rr:template "https://w3id.org/pbpk-model/{@modelId}/model" ;
+            rr:termType rr:IRI
+        ]
+    ] .
+
+<#UnitComponentKindMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfUnitDefinitions/unitDefinition/listOfUnits/unit[@kind]"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/unit/{@unitDefinitionId}/component/{@componentIndex}" ;
+        rr:class sbml:Unit
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:kind ;
+        rr:objectMap [ rml:reference "@kind" ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:partOfUnitDefinition ;
+        rr:objectMap [
+            rr:template "https://w3id.org/pbpk-model/{@modelId}/unit/{@unitDefinitionId}" ;
+            rr:termType rr:IRI
+        ]
+    ] .
+
+<#UnitComponentExponentMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfUnitDefinitions/unitDefinition/listOfUnits/unit[@exponent]"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/unit/{@unitDefinitionId}/component/{@componentIndex}"
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:exponent ;
+        rr:objectMap [ rml:reference "@exponent"; rr:datatype xsd:decimal ]
+    ] .
+
+<#UnitComponentScaleMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfUnitDefinitions/unitDefinition/listOfUnits/unit[@scale]"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/unit/{@unitDefinitionId}/component/{@componentIndex}"
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:scale ;
+        rr:objectMap [ rml:reference "@scale"; rr:datatype xsd:integer ]
+    ] .
+
+<#UnitComponentMultiplierMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfUnitDefinitions/unitDefinition/listOfUnits/unit[@multiplier]"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/unit/{@unitDefinitionId}/component/{@componentIndex}"
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:multiplier ;
+        rr:objectMap [ rml:reference "@multiplier"; rr:datatype xsd:decimal ]
+    ] .
+
+<#ReactionMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfReactions/reaction"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/reaction/{@id}" ;
+        rr:class sbml:Reaction
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate rdfs:label ;
+        rr:objectMap [ rml:reference "@label" ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:id ;
+        rr:objectMap [ rml:reference "@id" ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate pbpkrdf:isComponentOf ;
+        rr:objectMap [
+            rr:template "https://w3id.org/pbpk-model/{@modelId}/model" ;
+            rr:termType rr:IRI
+        ]
+    ] .
+
+<#ReactionReversibleMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfReactions/reaction[@reversible]"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/reaction/{@id}"
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:reversible ;
+        rr:objectMap [ rml:reference "@reversible"; rr:datatype xsd:boolean ]
+    ] .
+
+<#ReactionParticipantMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfReactionParticipants/participant"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/reaction/{@reaction}/participant/{@role}/{@participantIndex}" ;
+        rr:class sbml:ReactionParticipant
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:role ;
+        rr:objectMap [ rml:reference "@role" ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:stoichiometry ;
+        rr:objectMap [ rml:reference "@stoichiometry"; rr:datatype xsd:decimal ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:participantSpecies ;
+        rr:objectMap [
+            rr:template "https://w3id.org/pbpk-model/{@modelId}/species/{@species}" ;
+            rr:termType rr:IRI
+        ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:participantOfReaction ;
+        rr:objectMap [
+            rr:template "https://w3id.org/pbpk-model/{@modelId}/reaction/{@reaction}" ;
+            rr:termType rr:IRI
+        ]
+    ] .
+
+<#ReactionParticipantConstantMap>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfReactionParticipants/participant[@constant]"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/reaction/{@reaction}/participant/{@role}/{@participantIndex}"
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:constant ;
+        rr:objectMap [ rml:reference "@constant"; rr:datatype xsd:boolean ]
+    ] .
+
+<#ModelCompartmentLinks>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfCompartments/compartment"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/model"
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:hasCompartment ;
+        rr:objectMap [
+            rr:template "https://w3id.org/pbpk-model/{@modelId}/compartment/{@id}" ;
+            rr:termType rr:IRI
+        ]
+    ] .
+
+<#ModelSpeciesLinks>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfSpecies/species"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/model"
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:hasSpecies ;
+        rr:objectMap [
+            rr:template "https://w3id.org/pbpk-model/{@modelId}/species/{@id}" ;
+            rr:termType rr:IRI
+        ]
+    ] .
+
+<#ModelParameterLinks>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfParameters/parameter"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/model"
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:hasParameter ;
+        rr:objectMap [
+            rr:template "https://w3id.org/pbpk-model/{@modelId}/parameter/{@id}" ;
+            rr:termType rr:IRI
+        ]
+    ] .
+
+<#ModelReactionLinks>
+    a rr:TriplesMap ;
+    rml:logicalSource [
+        rml:source "data/sbml_prepared.xml" ;
+        rml:referenceFormulation ql:XPath ;
+        rml:iterator "/sbml/model/listOfReactions/reaction"
+    ] ;
+    rr:subjectMap [
+        rr:template "https://w3id.org/pbpk-model/{@modelId}/model"
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate sbml:hasReaction ;
+        rr:objectMap [
+            rr:template "https://w3id.org/pbpk-model/{@modelId}/reaction/{@id}" ;
+            rr:termType rr:IRI
+        ]
+    ] .
