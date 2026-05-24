@@ -1,0 +1,53 @@
+subject_id	subject_label	predicate_id	object_id	object_label	mapping_justification	comment
+http://purl.obolibrary.org/obo/PBPKO_00561	venous blood compartment	skos:exactMatch	https://w3id.org/pbpkg#VenousBloodRole	venous blood role	semapv:ManualMappingCuration	Primary venous pool
+http://purl.obolibrary.org/obo/PBPKO_00552	arterial blood compartment	skos:exactMatch	https://w3id.org/pbpkg#ArterialBloodRole	arterial blood role	semapv:ManualMappingCuration	Primary arterial pool
+http://purl.obolibrary.org/obo/PBPKO_00464	blood compartment	skos:closeMatch	https://w3id.org/pbpkg#ArterialBloodRole	arterial blood role	semapv:ManualMappingCuration	Generic blood; arterial fallback in layout
+http://purl.obolibrary.org/obo/PBPKO_00448	alveolar air compartment	skos:exactMatch	https://w3id.org/pbpkg#LungRole	lung role	semapv:ManualMappingCuration	Alveolar / pulmonary absorption
+http://purl.obolibrary.org/obo/PBPKO_00559	lung compartment	skos:exactMatch	https://w3id.org/pbpkg#LungRole	lung role	semapv:ManualMappingCuration	Whole lung compartment
+http://purl.obolibrary.org/obo/PBPKO_00558	liver compartment	skos:exactMatch	https://w3id.org/pbpkg#LiverRole	liver role	semapv:ManualMappingCuration	Hepatic compartment
+http://purl.obolibrary.org/obo/PBPKO_00556	urine compartment	skos:exactMatch	https://w3id.org/pbpkg#EliminationRole	elimination role	semapv:ManualMappingCuration	Renal elimination sink
+http://purl.obolibrary.org/obo/PBPKO_00555	feces compartment	skos:exactMatch	https://w3id.org/pbpkg#EliminationRole	elimination role	semapv:ManualMappingCuration	Fecal elimination sink
+http://purl.obolibrary.org/obo/PBPKO_00557	kidney compartment	skos:exactMatch	https://w3id.org/pbpkg#TissueRole	tissue role	semapv:ManualMappingCuration	Perfusion organ not elimination row
+http://purl.obolibrary.org/obo/PBPKO_00453	richly perfused tissue compartment	skos:exactMatch	https://w3id.org/pbpkg#TissueRole	tissue role	semapv:ManualMappingCuration	Lumped richly perfused tissue
+http://purl.obolibrary.org/obo/PBPKO_00454	poorly perfused tissue compartment	skos:exactMatch	https://w3id.org/pbpkg#TissueRole	tissue role	semapv:ManualMappingCuration	Lumped poorly perfused tissue
+http://purl.obolibrary.org/obo/PBPKO_00450	rest of body compartment	skos:exactMatch	https://w3id.org/pbpkg#TissueRole	tissue role	semapv:ManualMappingCuration	Rest-of-body lump
+http://purl.obolibrary.org/obo/PBPKO_00466	brain compartment	skos:exactMatch	https://w3id.org/pbpkg#TissueRole	tissue role	semapv:ManualMappingCuration	CNS barrier models
+http://purl.obolibrary.org/obo/PBPKO_00566	stomach compartment	skos:closeMatch	https://w3id.org/pbpkg#PortalOrganRole	portal organ role	semapv:ManualMappingCuration	Portal GI tract
+http://purl.obolibrary.org/obo/PBPKO_00472	small intestine compartment	skos:closeMatch	https://w3id.org/pbpkg#PortalOrganRole	portal organ role	semapv:ManualMappingCuration	Portal GI tract
+http://purl.obolibrary.org/obo/PBPKO_00553	digestive system compartment	skos:closeMatch	https://w3id.org/pbpkg#PortalOrganRole	portal organ role	semapv:ManualMappingCuration	Generic GI
+http://purl.obolibrary.org/obo/PBPKO_00467	cecum compartment	skos:closeMatch	https://w3id.org/pbpkg#PortalOrganRole	portal organ role	semapv:ManualMappingCuration	Portal GI tract
+http://purl.obolibrary.org/obo/PBPKO_00492	spleen compartment	skos:closeMatch	https://w3id.org/pbpkg#PortalOrganRole	portal organ role	semapv:ManualMappingCuration	Splenic portal organ
+http://purl.obolibrary.org/obo/PBPKO_00486	pancreas compartment	skos:closeMatch	https://w3id.org/pbpkg#PortalOrganRole	portal organ role	semapv:ManualMappingCuration	Portal organ
+http://purl.obolibrary.org/obo/PBPKO_00464	blood compartment	skos:closeMatch	https://w3id.org/pbpkg#BloodCategory	blood category	semapv:ManualMappingCuration	Styling category
+http://purl.obolibrary.org/obo/PBPKO_00561	venous blood compartment	skos:closeMatch	https://w3id.org/pbpkg#BloodCategory	blood category	semapv:ManualMappingCuration	Styling category
+http://purl.obolibrary.org/obo/PBPKO_00552	arterial blood compartment	skos:closeMatch	https://w3id.org/pbpkg#BloodCategory	blood category	semapv:ManualMappingCuration	Styling category
+http://purl.obolibrary.org/obo/PBPKO_00448	alveolar air compartment	skos:closeMatch	https://w3id.org/pbpkg#BloodCategory	blood category	semapv:ManualMappingCuration	Alveolar styled as blood lane
+http://purl.obolibrary.org/obo/PBPKO_00556	urine compartment	skos:closeMatch	https://w3id.org/pbpkg#ExcretionCategory	excretion category	semapv:ManualMappingCuration	Styling category
+http://purl.obolibrary.org/obo/PBPKO_00555	feces compartment	skos:closeMatch	https://w3id.org/pbpkg#ExcretionCategory	excretion category	semapv:ManualMappingCuration	Styling category
+http://purl.obolibrary.org/obo/PBPKO_00557	kidney compartment	skos:closeMatch	https://w3id.org/pbpkg#TissueCategory	tissue category	semapv:ManualMappingCuration	Styling category
+http://purl.obolibrary.org/obo/PBPKO_00453	richly perfused tissue compartment	skos:closeMatch	https://w3id.org/pbpkg#TissueCategory	tissue category	semapv:ManualMappingCuration	Styling category
+http://purl.obolibrary.org/obo/PBPKO_00454	poorly perfused tissue compartment	skos:closeMatch	https://w3id.org/pbpkg#TissueCategory	tissue category	semapv:ManualMappingCuration	Styling category
+http://purl.obolibrary.org/obo/PBPKO_00477	gut compartment	skos:exactMatch	https://w3id.org/pbpkg#PortalOrganRole	portal organ role	semapv:ManualMappingCuration	GI tract
+http://purl.obolibrary.org/obo/PBPKO_00474	large intestine compartment	skos:exactMatch	https://w3id.org/pbpkg#PortalOrganRole	portal organ role	semapv:ManualMappingCuration	GI tract
+http://purl.obolibrary.org/obo/PBPKO_00478	gut lumen compartment	skos:exactMatch	https://w3id.org/pbpkg#PortalOrganRole	portal organ role	semapv:ManualMappingCuration	GI lumen dose site
+http://purl.obolibrary.org/obo/PBPKO_00471	duodenum compartment	skos:closeMatch	https://w3id.org/pbpkg#PortalOrganRole	portal organ role	semapv:ManualMappingCuration	Small intestine segment
+http://purl.obolibrary.org/obo/PBPKO_00481	ileum compartment	skos:closeMatch	https://w3id.org/pbpkg#PortalOrganRole	portal organ role	semapv:ManualMappingCuration	Small intestine segment
+http://purl.obolibrary.org/obo/PBPKO_00482	jejunum compartment	skos:closeMatch	https://w3id.org/pbpkg#PortalOrganRole	portal organ role	semapv:ManualMappingCuration	Small intestine segment
+http://purl.obolibrary.org/obo/PBPKO_00463	ascending colon compartment	skos:closeMatch	https://w3id.org/pbpkg#PortalOrganRole	portal organ role	semapv:ManualMappingCuration	Colon segment
+http://purl.obolibrary.org/obo/PBPKO_00488	plasma compartment	skos:exactMatch	https://w3id.org/pbpkg#TissueRole	tissue role	semapv:ManualMappingCuration	Plasma subcompartment
+http://purl.obolibrary.org/obo/PBPKO_00634	red blood cell compartment	skos:exactMatch	https://w3id.org/pbpkg#TissueRole	tissue role	semapv:ManualMappingCuration	RBC pool
+http://purl.obolibrary.org/obo/PBPKO_00402	bladder compartment	skos:exactMatch	https://w3id.org/pbpkg#EliminationRole	elimination role	semapv:ManualMappingCuration	Bladder sink
+http://purl.obolibrary.org/obo/PBPKO_00460	adipose compartment	skos:exactMatch	https://w3id.org/pbpkg#TissueRole	tissue role	semapv:ManualMappingCuration	Adipose tissue
+http://purl.obolibrary.org/obo/PBPKO_00470	skin compartment	skos:exactMatch	https://w3id.org/pbpkg#TissueRole	tissue role	semapv:ManualMappingCuration	Skin
+http://purl.obolibrary.org/obo/PBPKO_00475	epidermis compartment	skos:closeMatch	https://w3id.org/pbpkg#TissueRole	tissue role	semapv:ManualMappingCuration	Skin layer
+http://purl.obolibrary.org/obo/PBPKO_00493	stratum corneum compartment	skos:closeMatch	https://w3id.org/pbpkg#TissueRole	tissue role	semapv:ManualMappingCuration	Skin layer
+http://purl.obolibrary.org/obo/PBPKO_00484	muscle compartment	skos:exactMatch	https://w3id.org/pbpkg#TissueRole	tissue role	semapv:ManualMappingCuration	Muscle
+http://purl.obolibrary.org/obo/PBPKO_00479	hair compartment	skos:closeMatch	https://w3id.org/pbpkg#TissueRole	tissue role	semapv:ManualMappingCuration	Hair
+http://purl.obolibrary.org/obo/PBPKO_00465	bone marrow compartment	skos:closeMatch	https://w3id.org/pbpkg#TissueRole	tissue role	semapv:ManualMappingCuration	Bone marrow
+http://purl.obolibrary.org/obo/PBPKO_00488	plasma compartment	skos:closeMatch	https://w3id.org/pbpkg#TissueCategory	tissue category	semapv:ManualMappingCuration	Styling
+http://purl.obolibrary.org/obo/PBPKO_00634	red blood cell compartment	skos:closeMatch	https://w3id.org/pbpkg#BloodCategory	blood category	semapv:ManualMappingCuration	RBC styling
+http://purl.obolibrary.org/obo/PBPKO_00460	adipose compartment	skos:closeMatch	https://w3id.org/pbpkg#TissueCategory	tissue category	semapv:ManualMappingCuration	Styling
+http://purl.obolibrary.org/obo/PBPKO_00470	skin compartment	skos:closeMatch	https://w3id.org/pbpkg#TissueCategory	tissue category	semapv:ManualMappingCuration	Styling
+http://purl.obolibrary.org/obo/PBPKO_00402	bladder compartment	skos:closeMatch	https://w3id.org/pbpkg#ExcretionCategory	excretion category	semapv:ManualMappingCuration	Styling
+http://purl.obolibrary.org/obo/PBPKO_00450	rest of body compartment	skos:closeMatch	https://w3id.org/pbpkg#TissueCategory	tissue category	semapv:ManualMappingCuration	Styling
+http://purl.obolibrary.org/obo/PBPKO_00466	brain compartment	skos:closeMatch	https://w3id.org/pbpkg#TissueCategory	tissue category	semapv:ManualMappingCuration	Styling

@@ -1,7 +1,8 @@
 import { nodeBox, semanticLayout as defaultCfg } from "./config.js";
 import { classifyModel } from "./classifyModel.js";
 import { normalizeToCanonicalGraph } from "./normalizeGraph.js";
-import { chooseBodyTemplate, TEMPLATE_DESCRIPTIONS } from "./bodyTemplates.js";
+import { TEMPLATE_DESCRIPTIONS } from "./bodyTemplates.js";
+import { chooseScaffold } from "./chooseScaffold.js";
 import { assignNodesToRegions } from "./assignRegions.js";
 import { applyCollapsePolicy, chooseDisplayMode, lumpMinimalTissues } from "./collapsePolicy.js";
 import { placeBodyRegions } from "./placeBodyRegions.js";
@@ -21,7 +22,7 @@ export async function layoutPBPK(graph, config = {}) {
 
   const semantic = classifyModel(graph);
   const canonical = normalizeToCanonicalGraph(graph, semantic);
-  const template = chooseBodyTemplate(semantic, canonical);
+  const template = chooseScaffold(semantic);
   const regions = assignNodesToRegions(canonical, template);
   const displayMode = chooseDisplayMode(semantic.nodeCount, semantic);
   const policy = applyCollapsePolicy(canonical.nodes, semantic, displayMode, cfg);

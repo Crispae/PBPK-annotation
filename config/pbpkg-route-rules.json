@@ -1,0 +1,18 @@
+[
+  { "priority": 1, "fromGlyph": "bile", "route": "bile_loop" },
+  { "priority": 1, "toGlyph": "bile", "route": "bile_loop" },
+  { "priority": 2, "fromGlyph": "lymph", "route": "lymph_return" },
+  { "priority": 2, "toGlyph": "lymph", "route": "lymph_return" },
+  { "priority": 3, "fromSubcompartmentType": "lumen", "toRole": "liver", "route": "gi_absorption" },
+  { "priority": 3, "fromSubcompartmentType": "enterocyte", "toRole": "liver", "route": "gi_absorption" },
+  { "priority": 10, "fromRole": "arterial", "toIsOrgan": true, "route": "arterial_to_organ" },
+  { "priority": 11, "fromIsOrgan": true, "toRole": "venous", "route": "organ_to_venous" },
+  { "priority": 12, "fromIsOrgan": true, "toRole": "arterial", "route": "organ_to_arterial" },
+  { "priority": 13, "fromRole": "venous", "toRole": "lung", "route": "venous_to_lung" },
+  { "priority": 14, "fromRole": "lung", "toRole": "arterial", "route": "lung_to_arterial" },
+  { "priority": 15, "fromRole": "portal_in", "toRole": "liver", "route": "portal_to_liver" },
+  { "priority": 16, "fromIsOrgan": true, "toIsOrgan": true, "route": "organ_to_organ" },
+  { "priority": 17, "fromRole": "venous", "route": "venous_out" },
+  { "priority": 18, "toRole": "arterial", "route": "to_arterial" },
+  { "priority": 99, "route": "other" }
+]

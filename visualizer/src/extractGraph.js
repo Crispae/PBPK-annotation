@@ -1,10 +1,5 @@
-import {
-  BLOOD_ONTOLOGY_IDS,
-  ELIMINATION_ONTOLOGY_IDS,
-  KIDNEY_ONTOLOGY_IDS,
-  PREDS,
-  TYPES,
-} from "./config.js";
+import { categoryForOntologyClass } from "./pbpkgRegistry.js";
+import { PREDS, TYPES } from "./config.js";
 import { literalOf, localIdFromIri, objectOf, shortOntologyId } from "./parseTtl.js";
 
 /**
@@ -90,11 +85,6 @@ export function extractGraph(store) {
   return { model, nodes, edges };
 }
 
-/**
- * @param {import('n3').Store} store
- * @param {string} typeIri
- * @param {string} iriFragment
- */
 function subjectsWithType(store, typeIri, iriFragment) {
   const seen = new Set();
   const out = [];
@@ -107,10 +97,6 @@ function subjectsWithType(store, typeIri, iriFragment) {
   return out;
 }
 
-/**
- * @param {import('n3').Store} store
- * @param {string} compartmentIri
- */
 function buildNode(store, compartmentIri) {
   const id = literalOf(store, compartmentIri, PREDS.id) || localIdFromIri(compartmentIri);
   const label = literalOf(store, compartmentIri, PREDS.label) || id;
@@ -127,41 +113,20 @@ function buildNode(store, compartmentIri) {
     ontologyLabel,
     ontologyClass,
     size: Number.isFinite(size) ? size : null,
-    category: categorize(ontologyClass, ontologyLabel, label, id),
+    category: categorize(ontologyClass),
   };
 }
 
 /**
- * @param {string} ontologyClass
- * @param {string} ontologyLabel
- * @param {string} label
- * @param {string} id
+ * Ontology-only node category from PBPKG registry.
+ * @param {string|null|undefined} ontologyClass
  */
-function categorize(ontologyClass, ontologyLabel, label, id) {
-  if (ontologyClass && BLOOD_ONTOLOGY_IDS.has(ontologyClass)) return "blood";
-  if (ontologyClass && KIDNEY_ONTOLOGY_IDS.has(ontologyClass)) return "tissue";
-  if (ontologyClass && ELIMINATION_ONTOLOGY_IDS.has(ontologyClass)) return "excretion";
-
-  const text = `${ontologyLabel} ${label} ${id}`.toLowerCase();
-  if (id === "kidney" || (text.includes("kidney") && !text.includes("urine"))) return "tissue";
-  if (text.includes("urine") || id === "bladder") return "excretion";
-  if (text.includes("excret") && !text.includes("kidney")) return "excretion";
-  if (
-    text.includes("blood") ||
-    text.includes("arterial") ||
-    text.includes("venous") ||
-    text.includes("alveolar")
-  ) {
-    return "blood";
-  }
-  if (["art", "ven", "blood"].includes(id.toLowerCase())) return "blood";
+function categorize(ontologyClass) {
+  const mapped = categoryForOntologyClass(ontologyClass);
+  if (mapped) return mapped;
   return ontologyClass ? "tissue" : "other";
 }
 
-/**
- * @param {import('n3').Store} store
- * @param {Array<{id: string, iri: string}>} nodes
- */
 function findModel(store, nodes) {
   for (const quad of store.getQuads(null, PREDS.type, TYPES.Model, null)) {
     const iri = quad.subject.value;

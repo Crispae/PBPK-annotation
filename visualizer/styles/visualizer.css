@@ -4,8 +4,16 @@
   box-sizing: border-box;
 }
 
+html,
+body {
+  height: 100%;
+}
+
 body {
   margin: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
   color: #1a202c;
   background: #f7fafc;
@@ -108,9 +116,10 @@ button:hover {
 }
 
 .workspace {
+  flex: 1;
+  min-height: 0;
   display: grid;
   grid-template-columns: 260px 1fr;
-  min-height: calc(100vh - 56px);
 }
 
 .sidebar {
@@ -201,24 +210,31 @@ button:hover {
 
 .graph-container {
   position: relative;
-  overflow: auto;
-  padding: 1rem;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
 }
 
 .placeholder {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
   color: #718096;
   text-align: center;
-  margin-top: 3rem;
 }
 
 .joint-paper {
-  display: block;
-  max-width: 100%;
-  min-height: 420px;
-  overflow: auto;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
   background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
 }
 
 .joint-paper.is-editable {
@@ -279,10 +295,15 @@ button:hover {
 @media (max-width: 900px) {
   .workspace {
     grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
   }
 
   .sidebar {
     border-right: none;
     border-bottom: 1px solid #e2e8f0;
+  }
+
+  .graph-container {
+    min-height: 50vh;
   }
 }

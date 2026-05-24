@@ -1,0 +1,244 @@
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix pbpkg: <https://w3id.org/pbpkg#> .
+
+<https://w3id.org/pbpkg> a owl:Ontology ;
+    dcterms:title "PBPK Graphical Ontology (PBPKG)"@en ;
+    dcterms:description "Ontology for PBPK flowsheet diagramming: layout roles, scaffolds, route types, and visual primitives. Companion to PBPKO."@en ;
+    owl:versionInfo "0.1.0" ;
+    rdfs:seeAlso <http://purl.obolibrary.org/obo/pbpko.owl> .
+
+# --- Top-level ---
+
+pbpkg:DiagramElement a owl:Class ;
+    rdfs:label "diagram element"@en ;
+    rdfs:comment "Any graphical element in a PBPK flowsheet diagram."@en .
+
+pbpkg:DiagramView a owl:Class ;
+    rdfs:subClassOf pbpkg:DiagramElement ;
+    rdfs:label "diagram view"@en ;
+    rdfs:comment "A rendered view of a PBPK model as a compartment flowsheet."@en .
+
+pbpkg:CompartmentNode a owl:Class ;
+    rdfs:subClassOf pbpkg:DiagramElement ;
+    rdfs:label "compartment node"@en ;
+    rdfs:comment "Graphical node depicting an SBML compartment."@en .
+
+pbpkg:FlowEdge a owl:Class ;
+    rdfs:subClassOf pbpkg:DiagramElement ;
+    rdfs:label "flow edge"@en ;
+    rdfs:comment "Directed edge representing transport or metabolism flow between compartments."@en .
+
+pbpkg:LayoutRegion a owl:Class ;
+    rdfs:subClassOf pbpkg:DiagramElement ;
+    rdfs:label "layout region"@en ;
+    rdfs:comment "Named region within a body scaffold (organ stack, portal block, etc.)."@en .
+
+pbpkg:CirculationTrack a owl:Class ;
+    rdfs:subClassOf pbpkg:DiagramElement ;
+    rdfs:label "circulation track"@en ;
+    rdfs:comment "Vertical lane for venous, arterial, or lymph circulation routing."@en .
+
+# --- Layout roles (semantic placement) ---
+
+pbpkg:LayoutRole a owl:Class ;
+    rdfs:label "layout role"@en ;
+    rdfs:comment "Semantic role determining placement on a PBPK scaffold."@en .
+
+pbpkg:VenousBloodRole a owl:Class ;
+    rdfs:subClassOf pbpkg:LayoutRole ;
+    rdfs:label "venous blood role"@en ;
+    pbpkg:roleKey "venous" .
+
+pbpkg:ArterialBloodRole a owl:Class ;
+    rdfs:subClassOf pbpkg:LayoutRole ;
+    rdfs:label "arterial blood role"@en ;
+    pbpkg:roleKey "arterial" .
+
+pbpkg:LungRole a owl:Class ;
+    rdfs:subClassOf pbpkg:LayoutRole ;
+    rdfs:label "lung role"@en ;
+    pbpkg:roleKey "lung" .
+
+pbpkg:LiverRole a owl:Class ;
+    rdfs:subClassOf pbpkg:LayoutRole ;
+    rdfs:label "liver role"@en ;
+    pbpkg:roleKey "liver" .
+
+pbpkg:PortalOrganRole a owl:Class ;
+    rdfs:subClassOf pbpkg:LayoutRole ;
+    rdfs:label "portal organ role"@en ;
+    pbpkg:roleKey "portal_in" .
+
+pbpkg:EliminationRole a owl:Class ;
+    rdfs:subClassOf pbpkg:LayoutRole ;
+    rdfs:label "elimination role"@en ;
+    pbpkg:roleKey "excretion" .
+
+pbpkg:TissueRole a owl:Class ;
+    rdfs:subClassOf pbpkg:LayoutRole ;
+    rdfs:label "tissue role"@en ;
+    pbpkg:roleKey "tissue" .
+
+pbpkg:OtherRole a owl:Class ;
+    rdfs:subClassOf pbpkg:LayoutRole ;
+    rdfs:label "other role"@en ;
+    pbpkg:roleKey "other" .
+
+# --- Body scaffolds ---
+
+pbpkg:BodyScaffold a owl:Class ;
+    rdfs:label "body scaffold"@en ;
+    rdfs:comment "Literature-inspired PBPK diagram template."@en .
+
+pbpkg:WholeBodyClassicScaffold a owl:Class ;
+    rdfs:subClassOf pbpkg:BodyScaffold ;
+    rdfs:label "whole-body classic scaffold"@en ;
+    pbpkg:scaffoldKey "whole_body_classic" .
+
+pbpkg:WholeBodyWithGIScaffold a owl:Class ;
+    rdfs:subClassOf pbpkg:BodyScaffold ;
+    rdfs:label "whole-body with GI scaffold"@en ;
+    pbpkg:scaffoldKey "whole_body_with_gi" .
+
+pbpkg:WholeBodyWithLymphScaffold a owl:Class ;
+    rdfs:subClassOf pbpkg:BodyScaffold ;
+    rdfs:label "whole-body with lymph scaffold"@en ;
+    pbpkg:scaffoldKey "whole_body_with_lymph" .
+
+pbpkg:MinimalPBPKScaffold a owl:Class ;
+    rdfs:subClassOf pbpkg:BodyScaffold ;
+    rdfs:label "minimal PBPK scaffold"@en ;
+    pbpkg:scaffoldKey "minimal_pbpk" .
+
+pbpkg:OrganFocusedScaffold a owl:Class ;
+    rdfs:subClassOf pbpkg:BodyScaffold ;
+    rdfs:label "organ-focused scaffold"@en ;
+    pbpkg:scaffoldKey "organ_focused_pbpk" .
+
+pbpkg:PulmonaryScaffold a owl:Class ;
+    rdfs:subClassOf pbpkg:BodyScaffold ;
+    rdfs:label "pulmonary scaffold"@en ;
+    pbpkg:scaffoldKey "pulmonary_pbpk" .
+
+pbpkg:CNSBarrierScaffold a owl:Class ;
+    rdfs:subClassOf pbpkg:BodyScaffold ;
+    rdfs:label "CNS barrier scaffold"@en ;
+    pbpkg:scaffoldKey "cns_barrier_pbpk" .
+
+# --- Flow route types ---
+
+pbpkg:FlowRouteType a owl:Class ;
+    rdfs:label "flow route type"@en ;
+    rdfs:comment "Orthogonal edge routing template for PBPK circulation semantics."@en .
+
+pbpkg:ArterialToOrganRoute a owl:Class ;
+    rdfs:subClassOf pbpkg:FlowRouteType ;
+    rdfs:label "arterial to organ route"@en ;
+    pbpkg:routeKey "arterial_to_organ" .
+
+pbpkg:OrganToVenousRoute a owl:Class ;
+    rdfs:subClassOf pbpkg:FlowRouteType ;
+    rdfs:label "organ to venous route"@en ;
+    pbpkg:routeKey "organ_to_venous" .
+
+pbpkg:OrganToArterialRoute a owl:Class ;
+    rdfs:subClassOf pbpkg:FlowRouteType ;
+    rdfs:label "organ to arterial route"@en ;
+    pbpkg:routeKey "organ_to_arterial" .
+
+pbpkg:VenousToLungRoute a owl:Class ;
+    rdfs:subClassOf pbpkg:FlowRouteType ;
+    rdfs:label "venous to lung route"@en ;
+    pbpkg:routeKey "venous_to_lung" .
+
+pbpkg:LungToArterialRoute a owl:Class ;
+    rdfs:subClassOf pbpkg:FlowRouteType ;
+    rdfs:label "lung to arterial route"@en ;
+    pbpkg:routeKey "lung_to_arterial" .
+
+pbpkg:PortalToLiverRoute a owl:Class ;
+    rdfs:subClassOf pbpkg:FlowRouteType ;
+    rdfs:label "portal to liver route"@en ;
+    pbpkg:routeKey "portal_to_liver" .
+
+pbpkg:GIAbsorptionRoute a owl:Class ;
+    rdfs:subClassOf pbpkg:FlowRouteType ;
+    rdfs:label "GI absorption route"@en ;
+    pbpkg:routeKey "gi_absorption" .
+
+pbpkg:BileLoopRoute a owl:Class ;
+    rdfs:subClassOf pbpkg:FlowRouteType ;
+    rdfs:label "bile loop route"@en ;
+    pbpkg:routeKey "bile_loop" .
+
+pbpkg:LymphReturnRoute a owl:Class ;
+    rdfs:subClassOf pbpkg:FlowRouteType ;
+    rdfs:label "lymph return route"@en ;
+    pbpkg:routeKey "lymph_return" .
+
+pbpkg:OrganToOrganRoute a owl:Class ;
+    rdfs:subClassOf pbpkg:FlowRouteType ;
+    rdfs:label "organ to organ route"@en ;
+    pbpkg:routeKey "organ_to_organ" .
+
+pbpkg:VenousOutRoute a owl:Class ;
+    rdfs:subClassOf pbpkg:FlowRouteType ;
+    rdfs:label "venous out route"@en ;
+    pbpkg:routeKey "venous_out" .
+
+pbpkg:ToArterialRoute a owl:Class ;
+    rdfs:subClassOf pbpkg:FlowRouteType ;
+    rdfs:label "to arterial route"@en ;
+    pbpkg:routeKey "to_arterial" .
+
+pbpkg:OtherRoute a owl:Class ;
+    rdfs:subClassOf pbpkg:FlowRouteType ;
+    rdfs:label "other route"@en ;
+    pbpkg:routeKey "other" .
+
+# --- Subcompartment glyphs ---
+
+pbpkg:SubcompartmentGlyph a owl:Class ;
+    rdfs:label "subcompartment glyph"@en ;
+    rdfs:comment "Visual representation of intra-organ subcompartments."@en .
+
+pbpkg:InterstitialGlyph a owl:Class ; rdfs:subClassOf pbpkg:SubcompartmentGlyph ; rdfs:label "interstitial glyph"@en ; pbpkg:glyphKey "interstitial" .
+pbpkg:CellularGlyph a owl:Class ; rdfs:subClassOf pbpkg:SubcompartmentGlyph ; rdfs:label "cellular glyph"@en ; pbpkg:glyphKey "cellular" .
+pbpkg:PlasmaGlyph a owl:Class ; rdfs:subClassOf pbpkg:SubcompartmentGlyph ; rdfs:label "plasma glyph"@en ; pbpkg:glyphKey "plasma" .
+pbpkg:VascularGlyph a owl:Class ; rdfs:subClassOf pbpkg:SubcompartmentGlyph ; rdfs:label "vascular glyph"@en ; pbpkg:glyphKey "vascular" .
+pbpkg:LumenGlyph a owl:Class ; rdfs:subClassOf pbpkg:SubcompartmentGlyph ; rdfs:label "lumen glyph"@en ; pbpkg:glyphKey "lumen" .
+pbpkg:BileGlyph a owl:Class ; rdfs:subClassOf pbpkg:SubcompartmentGlyph ; rdfs:label "bile glyph"@en ; pbpkg:glyphKey "bile" .
+pbpkg:UrineGlyph a owl:Class ; rdfs:subClassOf pbpkg:SubcompartmentGlyph ; rdfs:label "urine glyph"@en ; pbpkg:glyphKey "urine" .
+pbpkg:LymphGlyph a owl:Class ; rdfs:subClassOf pbpkg:SubcompartmentGlyph ; rdfs:label "lymph glyph"@en ; pbpkg:glyphKey "lymph" .
+
+# --- Annotation properties for registry extraction ---
+
+pbpkg:roleKey a owl:AnnotationProperty ;
+    rdfs:label "layout role key"@en ;
+    rdfs:comment "Short string key used by the visualizer (e.g. venous, arterial)."@en .
+
+pbpkg:scaffoldKey a owl:AnnotationProperty ;
+    rdfs:label "scaffold key"@en .
+
+pbpkg:routeKey a owl:AnnotationProperty ;
+    rdfs:label "route key"@en .
+
+pbpkg:glyphKey a owl:AnnotationProperty ;
+    rdfs:label "glyph key"@en .
+
+# --- Node categories (styling) ---
+
+pbpkg:NodeCategory a owl:Class ;
+    rdfs:label "node category"@en .
+
+pbpkg:BloodCategory a owl:Class ; rdfs:subClassOf pbpkg:NodeCategory ; rdfs:label "blood category"@en ; pbpkg:categoryKey "blood" .
+pbpkg:TissueCategory a owl:Class ; rdfs:subClassOf pbpkg:NodeCategory ; rdfs:label "tissue category"@en ; pbpkg:categoryKey "tissue" .
+pbpkg:ExcretionCategory a owl:Class ; rdfs:subClassOf pbpkg:NodeCategory ; rdfs:label "excretion category"@en ; pbpkg:categoryKey "excretion" .
+pbpkg:OtherCategory a owl:Class ; rdfs:subClassOf pbpkg:NodeCategory ; rdfs:label "other category"@en ; pbpkg:categoryKey "other" .
+
+pbpkg:categoryKey a owl:AnnotationProperty ;
+    rdfs:label "node category key"@en .

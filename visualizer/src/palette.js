@@ -17,6 +17,7 @@ export function nodeTooltipText(node) {
     `Label: ${node.label}`,
     `Role: ${node.semanticRole || "—"}`,
   ];
+  if (node.pbpkgRoleIri) lines.push(`PBPKG role: ${node.pbpkgRoleIri}`);
   if (node.semanticType) lines.push(`Semantic: ${node.semanticType}`);
   if (node.parentOrgan) lines.push(`Organ: ${node.parentOrgan}`);
   if (node.motif) lines.push(`Motif: ${node.motif}`);

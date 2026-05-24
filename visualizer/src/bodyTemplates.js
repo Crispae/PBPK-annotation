@@ -41,22 +41,6 @@ export const TEMPLATE_DESCRIPTIONS = {
 };
 
 /**
- * @param {ReturnType<import('./classifyModel.js').classifyModel>} semantic
- * @param {ReturnType<import('./normalizeGraph.js').normalizeToCanonicalGraph>} canonical
- */
-export function chooseBodyTemplate(semantic, canonical) {
-  if (semantic.isMinimalPBPK && !semantic.isWholeBody) return BODY_TEMPLATES.minimal_pbpk;
-  if (semantic.hasPulmonaryAbsorption && semantic.tissueCount <= 2) return BODY_TEMPLATES.pulmonary_pbpk;
-  if (semantic.focusOrgan === "brain") return BODY_TEMPLATES.cns_barrier_pbpk;
-  if (semantic.hasLymph) return BODY_TEMPLATES.whole_body_with_lymph;
-  if (semantic.hasGIAbsorption || semantic.hasPortal || semantic.hasLiver) {
-    return BODY_TEMPLATES.whole_body_with_gi;
-  }
-  if (semantic.organCount <= 4 && semantic.focusOrgan) return BODY_TEMPLATES.organ_focused_pbpk;
-  return BODY_TEMPLATES.whole_body_classic;
-}
-
-/**
  * Region ordering for each template (top-to-bottom placement pass).
  * @param {string} template
  */

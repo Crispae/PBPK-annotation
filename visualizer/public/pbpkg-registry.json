@@ -1,0 +1,355 @@
+{
+  "version": "0.2.0",
+  "ontology": "https://w3id.org/pbpkg",
+  "roles": {
+    "PBPKO_00561": "venous",
+    "PBPKO_00552": "arterial",
+    "PBPKO_00464": "arterial",
+    "PBPKO_00448": "lung",
+    "PBPKO_00559": "lung",
+    "PBPKO_00558": "liver",
+    "PBPKO_00556": "excretion",
+    "PBPKO_00555": "excretion",
+    "PBPKO_00557": "tissue",
+    "PBPKO_00453": "tissue",
+    "PBPKO_00454": "tissue",
+    "PBPKO_00450": "tissue",
+    "PBPKO_00466": "tissue",
+    "PBPKO_00566": "portal_in",
+    "PBPKO_00472": "portal_in",
+    "PBPKO_00553": "portal_in",
+    "PBPKO_00467": "portal_in",
+    "PBPKO_00492": "portal_in",
+    "PBPKO_00486": "portal_in",
+    "PBPKO_00477": "portal_in",
+    "PBPKO_00474": "portal_in",
+    "PBPKO_00478": "portal_in",
+    "PBPKO_00471": "portal_in",
+    "PBPKO_00481": "portal_in",
+    "PBPKO_00482": "portal_in",
+    "PBPKO_00463": "portal_in",
+    "PBPKO_00488": "tissue",
+    "PBPKO_00634": "tissue",
+    "PBPKO_00402": "excretion",
+    "PBPKO_00460": "tissue",
+    "PBPKO_00470": "tissue",
+    "PBPKO_00475": "tissue",
+    "PBPKO_00493": "tissue",
+    "PBPKO_00484": "tissue",
+    "PBPKO_00479": "tissue",
+    "PBPKO_00465": "tissue"
+  },
+  "categories": {
+    "PBPKO_00464": "blood",
+    "PBPKO_00561": "blood",
+    "PBPKO_00552": "blood",
+    "PBPKO_00448": "blood",
+    "PBPKO_00556": "excretion",
+    "PBPKO_00555": "excretion",
+    "PBPKO_00557": "tissue",
+    "PBPKO_00453": "tissue",
+    "PBPKO_00454": "tissue",
+    "PBPKO_00488": "tissue",
+    "PBPKO_00634": "blood",
+    "PBPKO_00460": "tissue",
+    "PBPKO_00470": "tissue",
+    "PBPKO_00402": "excretion",
+    "PBPKO_00450": "tissue",
+    "PBPKO_00466": "tissue"
+  },
+  "bloodOntologyIds": [
+    "PBPKO_00448",
+    "PBPKO_00464",
+    "PBPKO_00552",
+    "PBPKO_00561",
+    "PBPKO_00634"
+  ],
+  "eliminationOntologyIds": [
+    "PBPKO_00402",
+    "PBPKO_00555",
+    "PBPKO_00556"
+  ],
+  "kidneyOntologyIds": [
+    "PBPKO_00557"
+  ],
+  "glyphs": {
+    "PBPKO_00488": "plasma",
+    "PBPKO_00634": "rbc",
+    "PBPKO_00478": "lumen"
+  },
+  "parentOrgans": {
+    "PBPKO_00448": "lung",
+    "PBPKO_00559": "lung",
+    "PBPKO_00558": "liver",
+    "PBPKO_00478": "gut",
+    "PBPKO_00477": "gut",
+    "PBPKO_00472": "gut",
+    "PBPKO_00471": "gut",
+    "PBPKO_00481": "gut",
+    "PBPKO_00482": "gut",
+    "PBPKO_00474": "gut",
+    "PBPKO_00463": "gut",
+    "PBPKO_00467": "gut",
+    "PBPKO_00566": "gut",
+    "PBPKO_00553": "gut",
+    "PBPKO_00557": "kidney",
+    "PBPKO_00453": "rich_tissue",
+    "PBPKO_00454": "poor_tissue",
+    "PBPKO_00466": "brain",
+    "PBPKO_00460": "fat",
+    "PBPKO_00470": "skin",
+    "PBPKO_00475": "skin",
+    "PBPKO_00493": "skin",
+    "PBPKO_00484": "muscle",
+    "PBPKO_00492": "spleen",
+    "PBPKO_00486": "pancreas",
+    "PBPKO_00465": "bone"
+  },
+  "semanticTypes": {
+    "PBPKO_00448": "lung",
+    "PBPKO_00559": "lung",
+    "PBPKO_00552": "arterial_blood",
+    "PBPKO_00561": "venous_blood",
+    "PBPKO_00464": "arterial_blood",
+    "PBPKO_00558": "liver",
+    "PBPKO_00488": "organ",
+    "PBPKO_00634": "organ",
+    "PBPKO_00478": "portal_organ",
+    "PBPKO_00477": "portal_organ",
+    "PBPKO_00472": "portal_organ",
+    "PBPKO_00471": "portal_organ",
+    "PBPKO_00481": "portal_organ",
+    "PBPKO_00482": "portal_organ",
+    "PBPKO_00474": "portal_organ",
+    "PBPKO_00463": "portal_organ",
+    "PBPKO_00467": "portal_organ",
+    "PBPKO_00566": "portal_organ",
+    "PBPKO_00553": "portal_organ",
+    "PBPKO_00556": "elimination",
+    "PBPKO_00555": "elimination",
+    "PBPKO_00402": "elimination",
+    "PBPKO_00557": "organ",
+    "PBPKO_00453": "organ",
+    "PBPKO_00454": "organ",
+    "PBPKO_00450": "organ",
+    "PBPKO_00466": "barrier",
+    "PBPKO_00460": "organ",
+    "PBPKO_00470": "organ",
+    "PBPKO_00475": "organ",
+    "PBPKO_00493": "organ",
+    "PBPKO_00484": "organ",
+    "PBPKO_00479": "organ",
+    "PBPKO_00492": "portal_organ",
+    "PBPKO_00486": "portal_organ",
+    "PBPKO_00465": "organ"
+  },
+  "focusOrgans": {
+    "PBPKO_00466": "brain"
+  },
+  "roleIris": {
+    "venous": "https://w3id.org/pbpkg#VenousBloodRole",
+    "arterial": "https://w3id.org/pbpkg#ArterialBloodRole",
+    "lung": "https://w3id.org/pbpkg#LungRole",
+    "liver": "https://w3id.org/pbpkg#LiverRole",
+    "portal_in": "https://w3id.org/pbpkg#PortalOrganRole",
+    "excretion": "https://w3id.org/pbpkg#EliminationRole",
+    "tissue": "https://w3id.org/pbpkg#TissueRole",
+    "other": "https://w3id.org/pbpkg#OtherRole"
+  },
+  "scaffoldIris": {
+    "whole_body_classic": "https://w3id.org/pbpkg#WholeBodyClassicScaffold",
+    "whole_body_with_gi": "https://w3id.org/pbpkg#WholeBodyWithGIScaffold",
+    "whole_body_with_lymph": "https://w3id.org/pbpkg#WholeBodyWithLymphScaffold",
+    "minimal_pbpk": "https://w3id.org/pbpkg#MinimalPBPKScaffold",
+    "organ_focused_pbpk": "https://w3id.org/pbpkg#OrganFocusedScaffold",
+    "pulmonary_pbpk": "https://w3id.org/pbpkg#PulmonaryScaffold",
+    "cns_barrier_pbpk": "https://w3id.org/pbpkg#CNSBarrierScaffold"
+  },
+  "routeIris": {
+    "arterial_to_organ": "https://w3id.org/pbpkg#ArterialToOrganRoute",
+    "organ_to_venous": "https://w3id.org/pbpkg#OrganToVenousRoute",
+    "organ_to_arterial": "https://w3id.org/pbpkg#OrganToArterialRoute",
+    "venous_to_lung": "https://w3id.org/pbpkg#VenousToLungRoute",
+    "lung_to_arterial": "https://w3id.org/pbpkg#LungToArterialRoute",
+    "portal_to_liver": "https://w3id.org/pbpkg#PortalToLiverRoute",
+    "gi_absorption": "https://w3id.org/pbpkg#GIAbsorptionRoute",
+    "bile_loop": "https://w3id.org/pbpkg#BileLoopRoute",
+    "lymph_return": "https://w3id.org/pbpkg#LymphReturnRoute",
+    "organ_to_organ": "https://w3id.org/pbpkg#OrganToOrganRoute",
+    "venous_out": "https://w3id.org/pbpkg#VenousOutRoute",
+    "to_arterial": "https://w3id.org/pbpkg#ToArterialRoute",
+    "other": "https://w3id.org/pbpkg#OtherRoute"
+  },
+  "glyphIris": {
+    "interstitial": "https://w3id.org/pbpkg#InterstitialGlyph",
+    "cellular": "https://w3id.org/pbpkg#CellularGlyph",
+    "plasma": "https://w3id.org/pbpkg#PlasmaGlyph",
+    "vascular": "https://w3id.org/pbpkg#VascularGlyph",
+    "lumen": "https://w3id.org/pbpkg#LumenGlyph",
+    "bile": "https://w3id.org/pbpkg#BileGlyph",
+    "urine": "https://w3id.org/pbpkg#UrineGlyph",
+    "lymph": "https://w3id.org/pbpkg#LymphGlyph"
+  },
+  "categoryIris": {
+    "blood": "https://w3id.org/pbpkg#BloodCategory",
+    "tissue": "https://w3id.org/pbpkg#TissueCategory",
+    "excretion": "https://w3id.org/pbpkg#ExcretionCategory",
+    "other": "https://w3id.org/pbpkg#OtherCategory"
+  },
+  "scaffoldRules": [
+    {
+      "priority": 10,
+      "when": {
+        "isMinimalPBPK": true,
+        "isWholeBody": false
+      },
+      "scaffold": "minimal_pbpk"
+    },
+    {
+      "priority": 15,
+      "when": {
+        "hasPulmonaryAbsorption": true,
+        "tissueCount_lte": 2
+      },
+      "scaffold": "pulmonary_pbpk"
+    },
+    {
+      "priority": 20,
+      "when": {
+        "focusOrgan": "brain"
+      },
+      "scaffold": "cns_barrier_pbpk"
+    },
+    {
+      "priority": 25,
+      "when": {
+        "hasLymph": true
+      },
+      "scaffold": "whole_body_with_lymph"
+    },
+    {
+      "priority": 30,
+      "when": {
+        "hasGIAbsorption": true
+      },
+      "scaffold": "whole_body_with_gi"
+    },
+    {
+      "priority": 30,
+      "when": {
+        "hasPortal": true
+      },
+      "scaffold": "whole_body_with_gi"
+    },
+    {
+      "priority": 30,
+      "when": {
+        "hasLiver": true
+      },
+      "scaffold": "whole_body_with_gi"
+    },
+    {
+      "priority": 35,
+      "when": {
+        "focusOrgan_set": true,
+        "organCount_lte": 4
+      },
+      "scaffold": "organ_focused_pbpk"
+    },
+    {
+      "priority": 100,
+      "when": {},
+      "scaffold": "whole_body_classic"
+    }
+  ],
+  "routeRules": [
+    {
+      "priority": 1,
+      "fromGlyph": "bile",
+      "route": "bile_loop"
+    },
+    {
+      "priority": 1,
+      "toGlyph": "bile",
+      "route": "bile_loop"
+    },
+    {
+      "priority": 2,
+      "fromGlyph": "lymph",
+      "route": "lymph_return"
+    },
+    {
+      "priority": 2,
+      "toGlyph": "lymph",
+      "route": "lymph_return"
+    },
+    {
+      "priority": 3,
+      "fromSubcompartmentType": "lumen",
+      "toRole": "liver",
+      "route": "gi_absorption"
+    },
+    {
+      "priority": 3,
+      "fromSubcompartmentType": "enterocyte",
+      "toRole": "liver",
+      "route": "gi_absorption"
+    },
+    {
+      "priority": 10,
+      "fromRole": "arterial",
+      "toIsOrgan": true,
+      "route": "arterial_to_organ"
+    },
+    {
+      "priority": 11,
+      "fromIsOrgan": true,
+      "toRole": "venous",
+      "route": "organ_to_venous"
+    },
+    {
+      "priority": 12,
+      "fromIsOrgan": true,
+      "toRole": "arterial",
+      "route": "organ_to_arterial"
+    },
+    {
+      "priority": 13,
+      "fromRole": "venous",
+      "toRole": "lung",
+      "route": "venous_to_lung"
+    },
+    {
+      "priority": 14,
+      "fromRole": "lung",
+      "toRole": "arterial",
+      "route": "lung_to_arterial"
+    },
+    {
+      "priority": 15,
+      "fromRole": "portal_in",
+      "toRole": "liver",
+      "route": "portal_to_liver"
+    },
+    {
+      "priority": 16,
+      "fromIsOrgan": true,
+      "toIsOrgan": true,
+      "route": "organ_to_organ"
+    },
+    {
+      "priority": 17,
+      "fromRole": "venous",
+      "route": "venous_out"
+    },
+    {
+      "priority": 18,
+      "toRole": "arterial",
+      "route": "to_arterial"
+    },
+    {
+      "priority": 99,
+      "route": "other"
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix pbpkg: <https://w3id.org/pbpkg#> .
+@prefix sbml: <https://w3id.org/pbpk-rdf/sbml#> .
+
+<https://w3id.org/pbpk-rdf/diagram-schema> a owl:Ontology ;
+    dcterms:title "PBPK RDF diagram schema extension"@en ;
+    dcterms:description "Bridge properties linking SBML information model instances to PBPKG graphical representations."@en ;
+    owl:imports <https://w3id.org/pbpkg> ;
+    owl:versionInfo "0.1.0" .
+
+# --- Object properties ---
+
+pbpkg:depicts a owl:ObjectProperty ;
+    rdfs:label "depicts"@en ;
+    rdfs:comment "Links a diagram node to the SBML compartment IRI it represents."@en ;
+    rdfs:domain pbpkg:CompartmentNode ;
+    rdfs:range sbml:Compartment .
+
+pbpkg:hasSemanticRole a owl:ObjectProperty ;
+    rdfs:label "has semantic role"@en ;
+    rdfs:domain pbpkg:CompartmentNode ;
+    rdfs:range pbpkg:LayoutRole .
+
+pbpkg:usesScaffold a owl:ObjectProperty ;
+    rdfs:label "uses scaffold"@en ;
+    rdfs:domain pbpkg:DiagramView ;
+    rdfs:range pbpkg:BodyScaffold .
+
+pbpkg:ofModel a owl:ObjectProperty ;
+    rdfs:label "of model"@en ;
+    rdfs:domain pbpkg:DiagramView ;
+    rdfs:range sbml:Model .
+
+pbpkg:hasNode a owl:ObjectProperty ;
+    rdfs:label "has node"@en ;
+    rdfs:domain pbpkg:DiagramView ;
+    rdfs:range pbpkg:CompartmentNode .
+
+pbpkg:hasEdge a owl:ObjectProperty ;
+    rdfs:label "has edge"@en ;
+    rdfs:domain pbpkg:DiagramView ;
+    rdfs:range pbpkg:FlowEdge .
+
+pbpkg:routeType a owl:ObjectProperty ;
+    rdfs:label "route type"@en ;
+    rdfs:domain pbpkg:FlowEdge ;
+    rdfs:range pbpkg:FlowRouteType .
+
+pbpkg:flowFrom a owl:ObjectProperty ;
+    rdfs:label "flow from"@en ;
+    rdfs:domain pbpkg:FlowEdge ;
+    rdfs:range pbpkg:CompartmentNode .
+
+pbpkg:flowTo a owl:ObjectProperty ;
+    rdfs:label "flow to"@en ;
+    rdfs:domain pbpkg:FlowEdge ;
+    rdfs:range pbpkg:CompartmentNode .
+
+pbpkg:hasRegion a owl:ObjectProperty ;
+    rdfs:label "has region"@en ;
+    rdfs:domain pbpkg:DiagramView ;
+    rdfs:range pbpkg:LayoutRegion .
+
+# --- Datatype properties (geometry) ---
+
+pbpkg:x a owl:DatatypeProperty ;
+    rdfs:label "x coordinate"@en ;
+    rdfs:domain pbpkg:CompartmentNode ;
+    rdfs:range xsd:decimal .
+
+pbpkg:y a owl:DatatypeProperty ;
+    rdfs:label "y coordinate"@en ;
+    rdfs:domain pbpkg:CompartmentNode ;
+    rdfs:range xsd:decimal .
+
+pbpkg:width a owl:DatatypeProperty ;
+    rdfs:label "width"@en ;
+    rdfs:domain pbpkg:CompartmentNode ;
+    rdfs:range xsd:decimal .
+
+pbpkg:height a owl:DatatypeProperty ;
+    rdfs:label "height"@en ;
+    rdfs:domain pbpkg:CompartmentNode ;
+    rdfs:range xsd:decimal .
+
+pbpkg:layoutMode a owl:DatatypeProperty ;
+    rdfs:label "layout mode"@en ;
+    rdfs:domain pbpkg:DiagramView ;
+    rdfs:range xsd:string .
+
+pbpkg:displayMode a owl:DatatypeProperty ;
+    rdfs:label "display mode"@en ;
+    rdfs:domain pbpkg:DiagramView ;
+    rdfs:range xsd:string .

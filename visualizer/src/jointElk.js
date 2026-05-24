@@ -12,6 +12,12 @@ const elk = new ELK();
 const DEFAULT_LABEL_WIDTH = 56;
 const DEFAULT_LABEL_HEIGHT = 18;
 
+function debugArrowRoute(location, message, data, hypothesisId) {
+  // #region agent log
+  fetch('http://127.0.0.1:7521/ingest/610e6ca4-81e6-4321-bde2-5e4406e118d0',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'6c689a'},body:JSON.stringify({sessionId:'6c689a',runId:'post-fix',hypothesisId,location,message,data,timestamp:Date.now()})}).catch(()=>{});
+  // #endregion
+}
+
 /**
  * @param {import('@joint/core').dia.Link.Label} label
  */
@@ -121,6 +127,14 @@ export async function applyFullGraphElkRoutes(graph, semanticPositions) {
     const targetId = edge.targets[0];
     const section = transformSection(sections[0], sourceId, targetId, elkPositions, semanticPositions);
     const points = simplifyPath([section.startPoint, ...section.bendPoints, section.endPoint]);
+    debugArrowRoute("jointElk.js:124", "full graph ELK section transformed", {
+      linkId: String(edge.id),
+      sourceId,
+      targetId,
+      rawSection: sections[0],
+      transformedSection: section,
+      simplifiedPoints: points,
+    }, "H2");
     if (points.length < 2) continue;
 
     applyEdgePointsToLink(link, points);
@@ -146,13 +160,31 @@ export function applyEdgePointsToLink(link, points, labelPoint) {
   const targetEl = link.getTargetElement();
   if (!sourceEl || !targetEl || points.length < 2) return;
 
+  const sourceBBox = sourceEl.getBBox();
+  const targetBBox = targetEl.getBBox();
+  const sourceEnd = getLinkEnd(sourceEl, points[0]);
+  const targetEnd = getLinkEnd(targetEl, points[points.length - 1]);
+  debugArrowRoute("jointElk.js:157", "applying route points to Joint link", {
+    linkId: String(link.id),
+    routeType: link.get("pbpkData")?.routeType,
+    sourceId: sourceEl.id,
+    targetId: targetEl.id,
+    sourceBBox: sourceBBox.toJSON ? sourceBBox.toJSON() : sourceBBox,
+    targetBBox: targetBBox.toJSON ? targetBBox.toJSON() : targetBBox,
+    points,
+    firstSegment: { from: points[0], to: points[1] },
+    lastSegment: { from: points[points.length - 2], to: points[points.length - 1] },
+    sourceAnchor: sourceEnd.anchor,
+    targetAnchor: targetEnd.anchor,
+  }, "H1,H3");
+
   /** @type {Record<string, unknown>} */
   const attrs = {
     vertices: points.slice(1, -1),
     router: null,
     connector: { name: "normal" },
-    source: getLinkEnd(sourceEl, points[0]),
-    target: getLinkEnd(targetEl, points[points.length - 1]),
+    source: sourceEnd,
+    target: targetEnd,
   };
 
   if (link.labels().length) {
@@ -164,6 +196,14 @@ export function applyEdgePointsToLink(link, points, labelPoint) {
 
   link.set("pbpkRoute", points);
   link.set(attrs);
+  debugArrowRoute("jointElk.js:187", "Joint link model after route set", {
+    linkId: String(link.id),
+    source: link.get("source"),
+    target: link.get("target"),
+    vertices: link.get("vertices"),
+    connector: link.get("connector"),
+    router: link.get("router"),
+  }, "H3,H4");
   link.attr({
     line: {
       connection: true,

@@ -5,6 +5,7 @@ export const NS = {
   rdfs: "http://www.w3.org/2000/01/rdf-schema#",
   sbml: "https://w3id.org/pbpk-rdf/sbml#",
   pbpkrdf: "https://w3id.org/pbpk-rdf/schema#",
+  pbpkg: "https://w3id.org/pbpkg#",
   skos: "http://www.w3.org/2004/02/skos/core#",
 };
 
@@ -29,26 +30,6 @@ export const PREDS = {
   hasOntologyClass: `${NS.pbpkrdf}hasOntologyClass`,
   ontologyLabel: `${NS.pbpkrdf}ontologyLabel`,
 };
-
-/** PBPKO class IRIs treated as blood compartments. */
-export const BLOOD_ONTOLOGY_IDS = new Set([
-  "PBPKO_00552",
-  "PBPKO_00561",
-  "PBPKO_00464",
-  "PBPKO_00448",
-]);
-
-/** PBPKO classes for elimination sinks (urine, etc.) — layout + styling. */
-export const ELIMINATION_ONTOLOGY_IDS = new Set(["PBPKO_00556"]);
-
-/** Kidney is a perfused organ in most PBPK models; stack with tissues, not elimination row. */
-export const KIDNEY_ONTOLOGY_IDS = new Set(["PBPKO_00557"]);
-
-/** @deprecated Use ELIMINATION_ONTOLOGY_IDS; kept for imports that grouped kidney + urine. */
-export const EXCRETION_ONTOLOGY_IDS = new Set([
-  ...ELIMINATION_ONTOLOGY_IDS,
-  ...KIDNEY_ONTOLOGY_IDS,
-]);
 
 /** Classic PBPK diagram layout (venous | organs | arterial). */
 export const semanticLayout = {

@@ -34,6 +34,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--config", type=Path, default=ROOT / "config" / "morph_kgc.ini")
     parser.add_argument("--pbpko-index", type=Path, default=ROOT / "data" / "pbpko_term_index.csv")
     parser.add_argument("--synonyms", type=Path, default=ROOT / "data" / "pbpko_synonyms.csv")
+    parser.add_argument(
+        "--include-review",
+        action="store_true",
+        help="Materialize review-tier PBPKO matches in TTL (recommended for layout).",
+    )
     return parser.parse_args()
 
 
@@ -65,6 +70,8 @@ def run_model(sbml_path: Path, args: argparse.Namespace) -> dict[str, object]:
         "--coverage-report",
         str(coverage_path),
     ]
+    if args.include_review:
+        cmd.append("--include-review")
     result = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
     ok = result.returncode == 0
 

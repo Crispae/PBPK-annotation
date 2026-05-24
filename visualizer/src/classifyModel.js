@@ -1,33 +1,16 @@
-import { norm } from "./geometry.js";
+import {
+  nodeHasBileGlyph,
+  nodeHasLumenGlyph,
+  nodeHasLymphGlyph,
+  resolveFocusOrgan,
+  resolveSubcompartmentType,
+} from "./resolveCanonical.js";
 import { assignSemanticRoles, hasBloodPools } from "./semanticRole.js";
 
 /** @typedef {import('./normalizeGraph.js').CanonicalNode} CanonicalNode */
 
-const PORTAL_TERMS = ["gut", "stomach", "intestin", "splenic", "spleen", "cecum", "colon", "pancreas", "mesenteric"];
-const GI_TERMS = ["gut", "stomach", "intestin", "lumen", "duoden", "jejun", "ileum", "cecum", "colon"];
-const LYMPH_TERMS = ["lymph", "lymphatic"];
-const BILE_TERMS = ["bile", "feces", "faeces", "enterohepatic"];
-const BARRIER_TERMS = ["brain", "bbb", "blood-brain", "placenta", "csf", "cns"];
-const PULMONARY_TERMS = ["airway", "alveolar", "inhalation", "pulmonary"];
-const SUBCOMP_TERMS = [
-  "interstitial",
-  "intracellular",
-  "cellular",
-  "hepatocyte",
-  "endothelial",
-  "endothelium",
-  "plasma",
-  "vascular",
-  "tubule",
-  "filtrate",
-  "enterocyte",
-  "lumen",
-  "rbc",
-  "erythrocyte",
-];
-
 /**
- * Derive model-level PBPK variation flags before layout.
+ * Derive model-level PBPK variation flags from ontology-backed roles and glyphs.
  * @param {{ nodes: Array<object>, edges: Array<object> }} graph
  */
 export function classifyModel(graph) {
@@ -40,8 +23,8 @@ export function classifyModel(graph) {
   const hasLung = nodes.some((n) => n.role === "lung");
   const hasLiver = nodes.some((n) => n.role === "liver");
   const hasPortal = nodes.some((n) => n.role === "portal_in");
-  const hasGIAbsorption = nodes.some((n) => matchesAny(n, GI_TERMS));
-  const hasLymph = nodes.some((n) => matchesAny(n, LYMPH_TERMS));
+  const hasGIAbsorption = nodes.some((n) => n.role === "portal_in" || nodeHasLumenGlyph(n));
+  const hasLymph = nodes.some((n) => nodeHasLymphGlyph(n));
   const hasBileLoop = detectBileLoop(edges, nodeById);
   const hasOrganSubcompartments = detectSubcompartments(nodes);
   const tissueCount = nodes.filter((n) => n.role === "tissue").length;
@@ -52,9 +35,9 @@ export function classifyModel(graph) {
     (organCount <= 6 && tissueCount <= 3 && !hasPortal && !hasLiver) ||
     nodes.length <= 8;
   const hasPulmonaryAbsorption =
-    hasLung && nodes.some((n) => matchesAny(n, PULMONARY_TERMS) && n.role !== "lung");
+    hasLung && nodes.some((n) => n.role !== "lung" && n.ontologyClass === "PBPKO_00454");
   const focusOrgan = detectFocusOrgan(nodes);
-  const dominantMode = inferDominantMode(nodes, edges);
+  const dominantMode = inferDominantMode(nodes);
 
   return {
     hasArterial,
@@ -78,15 +61,6 @@ export function classifyModel(graph) {
 }
 
 /**
- * @param {object} node
- * @param {string[]} terms
- */
-function matchesAny(node, terms) {
-  const text = norm(`${node.label} ${node.ontologyLabel} ${node.id}`);
-  return terms.some((t) => text.includes(t) || norm(node.id).includes(t));
-}
-
-/**
  * @param {Array<object>} edges
  * @param {Record<string, object>} nodeById
  */
@@ -95,14 +69,7 @@ function detectBileLoop(edges, nodeById) {
     const from = nodeById[edge.from];
     const to = nodeById[edge.to];
     if (!from || !to) continue;
-    const ft = norm(`${from.label} ${from.id}`);
-    const tt = norm(`${to.label} ${to.id}`);
-    if (ft.includes("bile") && (tt.includes("gut") || tt.includes("intestin") || tt.includes("feces"))) {
-      return true;
-    }
-    if (tt.includes("bile") && (ft.includes("liver") || ft.includes("hepat"))) {
-      return true;
-    }
+    if (nodeHasBileGlyph(from) || nodeHasBileGlyph(to)) return true;
   }
   return false;
 }
@@ -111,35 +78,26 @@ function detectBileLoop(edges, nodeById) {
  * @param {Array<object>} nodes
  */
 function detectSubcompartments(nodes) {
-  return nodes.some((n) => {
-    const text = norm(`${n.label} ${n.ontologyLabel} ${n.id}`);
-    if (SUBCOMP_TERMS.some((t) => text.includes(t))) return true;
-    return /[_-](pl|is|ic|lum|cell|hep|endo|plasma|vasc|tub|urine|bile)/i.test(n.id);
-  });
+  return nodes.some((n) => Boolean(resolveSubcompartmentType(n)));
 }
 
 /**
  * @param {Array<object>} nodes
  */
 function detectFocusOrgan(nodes) {
-  const barrier = nodes.find((n) => matchesAny(n, BARRIER_TERMS));
-  if (barrier) {
-    if (matchesAny(barrier, ["brain", "bbb", "csf", "cns"])) return "brain";
-    if (matchesAny(barrier, ["placenta"])) return "placenta";
+  for (const node of nodes) {
+    const focus = resolveFocusOrgan(node);
+    if (focus) return focus;
   }
   return null;
 }
 
 /**
  * @param {Array<object>} nodes
- * @param {Array<object>} edges
  */
-function inferDominantMode(nodes, edges) {
+function inferDominantMode(nodes) {
   const subcomp = detectSubcompartments(nodes);
-  const perfusionOnly = nodes.every((n) => {
-    const text = norm(`${n.label} ${n.id}`);
-    return !SUBCOMP_TERMS.some((t) => text.includes(t));
-  });
+  const perfusionOnly = nodes.every((n) => !resolveSubcompartmentType(n));
   if (subcomp && !perfusionOnly) return "permeability";
   if (subcomp) return "hybrid";
   return "perfusion";

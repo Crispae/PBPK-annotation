@@ -1,0 +1,47 @@
+[
+  {
+    "priority": 10,
+    "when": { "isMinimalPBPK": true, "isWholeBody": false },
+    "scaffold": "minimal_pbpk"
+  },
+  {
+    "priority": 15,
+    "when": { "hasPulmonaryAbsorption": true, "tissueCount_lte": 2 },
+    "scaffold": "pulmonary_pbpk"
+  },
+  {
+    "priority": 20,
+    "when": { "focusOrgan": "brain" },
+    "scaffold": "cns_barrier_pbpk"
+  },
+  {
+    "priority": 25,
+    "when": { "hasLymph": true },
+    "scaffold": "whole_body_with_lymph"
+  },
+  {
+    "priority": 30,
+    "when": { "hasGIAbsorption": true },
+    "scaffold": "whole_body_with_gi"
+  },
+  {
+    "priority": 30,
+    "when": { "hasPortal": true },
+    "scaffold": "whole_body_with_gi"
+  },
+  {
+    "priority": 30,
+    "when": { "hasLiver": true },
+    "scaffold": "whole_body_with_gi"
+  },
+  {
+    "priority": 35,
+    "when": { "focusOrgan_set": true, "organCount_lte": 4 },
+    "scaffold": "organ_focused_pbpk"
+  },
+  {
+    "priority": 100,
+    "when": {},
+    "scaffold": "whole_body_classic"
+  }
+]

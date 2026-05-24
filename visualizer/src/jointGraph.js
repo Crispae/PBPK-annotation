@@ -16,8 +16,49 @@ import { defaultViewerOptions } from "./viewerOptions.js";
  *   layoutGraph: object,
  *   options: ViewerOptions,
  *   rerouteTimer: ReturnType<typeof setTimeout> | null,
+ *   resizeObserver: ResizeObserver | null,
  * } | null} */
 let activeView = null;
+let pendingRenderDebug = false;
+
+function debugArrowRender(location, message, data, hypothesisId) {
+  // #region agent log
+  fetch('http://127.0.0.1:7521/ingest/610e6ca4-81e6-4321-bde2-5e4406e118d0',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'6c689a'},body:JSON.stringify({sessionId:'6c689a',runId:'render-check',hypothesisId,location,message,data,timestamp:Date.now()})}).catch(()=>{});
+  // #endregion
+}
+
+/**
+ * @param {HTMLElement} mountEl
+ */
+function getCanvasArea(mountEl) {
+  return mountEl.closest(".graph-container") ?? mountEl;
+}
+
+/**
+ * @param {HTMLElement} mountEl
+ */
+function getCanvasSize(mountEl) {
+  const area = getCanvasArea(mountEl);
+  return {
+    width: Math.max(area.clientWidth, 1),
+    height: Math.max(area.clientHeight, 1),
+  };
+}
+
+/**
+ * @param {dia.Paper} paper
+ * @param {dia.Graph} graph
+ */
+function fitPaperToContainer(paper, graph) {
+  paper.scale(1, 1);
+  paper.translate(0, 0);
+  paper.scaleContentToFit({
+    padding: 40,
+    useModelGeometry: true,
+    preserveAspectRatio: true,
+  });
+  refreshLinkViews(paper, graph);
+}
 
 /**
  * @param {ViewerOptions} options
@@ -45,15 +86,16 @@ export async function renderJointGraph(container, layoutGraph, viewerOptions = {
   disposeJointGraph();
 
   const options = { ...defaultViewerOptions, ...viewerOptions };
-  const { bounds, nodes, edges, tracks } = layoutGraph;
+  const { nodes, edges, tracks } = layoutGraph;
   const graph = new dia.Graph({}, { cellNamespace: shapes });
+  const { width, height } = getCanvasSize(container);
 
   const paper = new dia.Paper({
     el: container,
     model: graph,
     cellViewNamespace: shapes,
-    width: Math.ceil(bounds.width),
-    height: Math.ceil(bounds.height),
+    width,
+    height,
     gridSize: 1,
     drawGrid: options.editable,
     background: { color: "#ffffff" },
@@ -84,10 +126,19 @@ export async function renderJointGraph(container, layoutGraph, viewerOptions = {
 
   paper.unfreeze();
   await applyLayoutRoutes(graph, layoutGraph, options);
-  refreshLinkViews(paper, graph);
+  fitPaperToContainer(paper, graph);
 
   wirePaperEvents(paper, layoutGraph, options, container);
-  setupPanZoom(paper, graph, container);
+  const zoomLevel = setupPanZoom(paper, graph, container);
+
+  const canvasArea = getCanvasArea(container);
+  const resizeObserver = new ResizeObserver(() => {
+    const next = getCanvasSize(container);
+    paper.setDimensions(next.width, next.height);
+    fitPaperToContainer(paper, graph);
+    if (activeView) activeView.zoomLevel = paper.scale().sx;
+  });
+  resizeObserver.observe(canvasArea);
 
   activeView = {
     graph,
@@ -95,6 +146,8 @@ export async function renderJointGraph(container, layoutGraph, viewerOptions = {
     layoutGraph,
     options,
     rerouteTimer: null,
+    resizeObserver,
+    zoomLevel,
   };
 
   if (options.editable) {
@@ -193,25 +246,22 @@ export function getLiveCompartmentPositions() {
  * @param {HTMLElement} container
  */
 function setupPanZoom(paper, graph, container) {
-  let zoomLevel = 1;
+  let zoomLevel = paper.scale().sx;
 
   const zoomIn = () => {
     zoomLevel = Math.min(3, zoomLevel + 0.15);
     paper.scale(zoomLevel, zoomLevel);
+    if (activeView) activeView.zoomLevel = zoomLevel;
   };
   const zoomOut = () => {
     zoomLevel = Math.max(0.25, zoomLevel - 0.15);
     paper.scale(zoomLevel, zoomLevel);
+    if (activeView) activeView.zoomLevel = zoomLevel;
   };
   const zoomFit = () => {
-    paper.scale(1, 1);
-    paper.fitToContent({
-      useModelGeometry: true,
-      padding: 40,
-      allowNewOrigin: false,
-    });
-    refreshLinkViews(paper, graph);
+    fitPaperToContainer(paper, graph);
     zoomLevel = paper.scale().sx;
+    if (activeView) activeView.zoomLevel = zoomLevel;
   };
 
   container.dispatchEvent(
@@ -223,9 +273,10 @@ function setupPanZoom(paper, graph, container) {
 
   paper.on("blank:pointerdown", (evt) => {
     if (!activeView?.options.editable) return;
+    const translate = paper.translate();
     evt.data = {
-      scrollX: container.scrollLeft,
-      scrollY: container.scrollTop,
+      tx: translate.tx,
+      ty: translate.ty,
       clientX: evt.clientX,
       clientY: evt.clientY,
     };
@@ -233,9 +284,12 @@ function setupPanZoom(paper, graph, container) {
 
   paper.on("blank:pointermove", (evt) => {
     if (!activeView?.options.editable || !evt.data) return;
-    container.scrollLeft = evt.data.scrollX + (evt.data.clientX - evt.clientX);
-    container.scrollTop = evt.data.scrollY + (evt.data.clientY - evt.clientY);
+    const dx = evt.clientX - evt.data.clientX;
+    const dy = evt.clientY - evt.data.clientY;
+    paper.translate(evt.data.tx + dx, evt.data.ty + dy);
   });
+
+  return zoomLevel;
 }
 
 /**
@@ -299,6 +353,71 @@ function refreshLinkViews(paper, graph) {
     const view = link.findView(paper);
     if (view) view.requestUpdate();
   }
+  scheduleRenderedLinkDebug(paper, graph);
+}
+
+/**
+ * Capture the browser-rendered SVG path after JointJS view updates.
+ * @param {dia.Paper} paper
+ * @param {dia.Graph} graph
+ */
+function scheduleRenderedLinkDebug(paper, graph) {
+  if (pendingRenderDebug) return;
+  pendingRenderDebug = true;
+  requestAnimationFrame(() => {
+    pendingRenderDebug = false;
+    debugArrowRender("jointGraph.js:rendered-links", "rendered SVG link paths", {
+      links: graph.getLinks().slice(0, 30).map((link) => {
+        const view = link.findView(paper);
+        const line = view?.el.querySelector('[joint-selector="line"], .connection');
+        const wrapper = view?.el.querySelector('[joint-selector="wrapper"], .connection-wrap');
+        return {
+          linkId: String(link.id),
+          routeType: link.get("pbpkData")?.routeType,
+          pbpkRoute: link.get("pbpkRoute"),
+          vertices: link.get("vertices"),
+          source: link.get("source"),
+          target: link.get("target"),
+          line: describePathElement(line),
+          wrapper: describePathElement(wrapper),
+          viewClass: view?.el.getAttribute("class"),
+        };
+      }),
+    }, "H5,H6,H7");
+  });
+}
+
+/**
+ * @param {Element | null | undefined} el
+ */
+function describePathElement(el) {
+  if (!el) return null;
+  const path = /** @type {SVGPathElement} */ (el);
+  let samples = null;
+  if (typeof path.getTotalLength === "function" && typeof path.getPointAtLength === "function") {
+    try {
+      const length = path.getTotalLength();
+      samples = {
+        length,
+        start: path.getPointAtLength(0),
+        nearStart: path.getPointAtLength(Math.min(12, length)),
+        nearEnd: path.getPointAtLength(Math.max(0, length - 12)),
+        end: path.getPointAtLength(length),
+      };
+    } catch {
+      samples = null;
+    }
+  }
+  return {
+    tagName: el.tagName,
+    className: el.getAttribute("class"),
+    d: el.getAttribute("d"),
+    markerStart: el.getAttribute("marker-start"),
+    markerEnd: el.getAttribute("marker-end"),
+    strokeLinejoin: el.getAttribute("stroke-linejoin"),
+    strokeLinecap: el.getAttribute("stroke-linecap"),
+    samples,
+  };
 }
 
 function createCompartmentElement(node) {
@@ -508,6 +627,7 @@ export function setHighlight(nodeId) {
 export function disposeJointGraph() {
   if (!activeView) return;
   if (activeView.rerouteTimer) clearTimeout(activeView.rerouteTimer);
+  activeView.resizeObserver?.disconnect();
   activeView.paper.remove();
   activeView.graph.clear();
   activeView = null;

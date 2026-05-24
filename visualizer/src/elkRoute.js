@@ -10,6 +10,12 @@ import {
 
 const elk = new ELK();
 
+function debugArrowRoute(location, message, data, hypothesisId) {
+  // #region agent log
+  fetch('http://127.0.0.1:7521/ingest/610e6ca4-81e6-4321-bde2-5e4406e118d0',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'6c689a'},body:JSON.stringify({sessionId:'6c689a',runId:'post-fix',hypothesisId,location,message,data,timestamp:Date.now()})}).catch(()=>{});
+  // #endregion
+}
+
 /** PBPK circulation edges — keep semantic orthogonal templates. */
 const SEMANTIC_ROUTE_TYPES = new Set([
   "arterial_to_organ",
@@ -59,6 +65,15 @@ export async function routeAllEdgesElk(nodesById, edges, _cfg = {}) {
       const points = await routePairWithElk(from, to);
       const snapped = snapPathEndpoints(points, from, to);
       const simplified = simplifyPath(snapped);
+      debugArrowRoute("elkRoute.js:66", "per-edge ELK route snapped for rendering", {
+        edge: { from: edge.from, to: edge.to },
+        routeType,
+        fromBox: { x: from.x, y: from.y, width: from.width, height: from.height },
+        toBox: { x: to.x, y: to.y, width: to.width, height: to.height },
+        elkPoints: points,
+        snappedPoints: snapped,
+        simplifiedPoints: simplified,
+      }, "H1,H2");
       out.push({
         ...edge,
         routeType,

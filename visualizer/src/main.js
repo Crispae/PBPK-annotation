@@ -11,11 +11,15 @@ import {
 } from "./jointGraph.js";
 import { nodeTooltipText } from "./palette.js";
 import { parseTtl } from "./parseTtl.js";
+import { loadPbpkgRegistry } from "./pbpkgRegistry.js";
+import { unmappedCompartmentIds } from "./semanticRole.js";
+import { downloadDiagramTtl } from "./serializeDiagram.js";
 import { loadViewerOptions, saveViewerOptions } from "./viewerOptions.js";
 
 const ttlInput = document.getElementById("ttl-input");
 const exportSvgBtn = document.getElementById("export-svg");
 const exportPngBtn = document.getElementById("export-png");
+const exportDiagramBtn = document.getElementById("export-diagram-ttl");
 const paperMount = document.getElementById("paper-mount");
 const placeholder = document.getElementById("placeholder");
 const modelTitle = document.getElementById("model-title");
@@ -44,6 +48,10 @@ let viewerOptions = loadViewerOptions();
 
 syncViewerControlsToDom();
 
+loadPbpkgRegistry().catch((error) => {
+  console.warn("PBPKG registry fetch failed; using bundled fallback.", error);
+});
+
 ttlInput.addEventListener("change", async (event) => {
   const file = event.target.files?.[0];
   if (!file) return;
@@ -58,6 +66,10 @@ exportSvgBtn.addEventListener("click", () => {
 exportPngBtn.addEventListener("click", async () => {
   const paper = getActivePaper();
   if (paper) await downloadPng(paper, `${safeName(currentLayout)}.png`);
+});
+
+exportDiagramBtn?.addEventListener("click", () => {
+  if (currentLayout) downloadDiagramTtl(currentLayout, `${safeName(currentLayout)}-diagram.ttl`);
 });
 
 optElkRouting?.addEventListener("change", async () => {
@@ -160,17 +172,28 @@ async function render(model, nodes, edges, sourceName = "") {
     { model, nodes, edges },
     { orthogonalOnly: !viewerOptions.elkRouting }
   );
+  placeholder.classList.add("hidden");
+  paperMount.classList.remove("hidden");
+
   await renderJointGraph(paperMount, currentLayout, viewerOptions);
   selectedNodeId = null;
   setHighlight(null);
 
-  placeholder.classList.add("hidden");
-  paperMount.classList.remove("hidden");
-
   modelTitle.textContent = `${model.label || model.id}${sourceName ? ` (${sourceName})` : ""}`;
   updateModelStats(nodes.length, edges.length);
+
+  const unmapped = unmappedCompartmentIds(currentLayout.nodes);
+  const warnings = [];
   if (currentLayout.layoutMode === "degraded") {
-    layoutWarning.textContent = currentLayout.layoutDescription;
+    warnings.push(currentLayout.layoutDescription);
+  }
+  if (unmapped.length) {
+    warnings.push(
+      `Unmapped ontology roles (${unmapped.length}): ${unmapped.slice(0, 12).join(", ")}${unmapped.length > 12 ? "…" : ""}`
+    );
+  }
+  if (warnings.length) {
+    layoutWarning.textContent = warnings.join(" ");
     layoutWarning.classList.remove("hidden");
   } else {
     layoutWarning.classList.add("hidden");
@@ -198,6 +221,9 @@ function updateViewerControlState() {
   }
   if (rerouteBtn) {
     rerouteBtn.disabled = !currentLayout;
+  }
+  if (exportDiagramBtn) {
+    exportDiagramBtn.disabled = !currentLayout;
   }
 }
 

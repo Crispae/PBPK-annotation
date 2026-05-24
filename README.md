@@ -34,8 +34,18 @@ python src/sbml_to_turtle.py --input euromix.sbml
 
 ### Oral batch validation
 
+Regenerate all oral TTL with review-tier compartment annotations materialized
+(confidence 0.60–0.84; required for strict ontology layout):
+
 ```bash
-python scripts/batch_oral_annotation.py
+python scripts/batch_oral_annotation.py --include-review
+```
+
+Audit compartment PBPKO coverage and PBPKG role mappings:
+
+```bash
+python scripts/audit_oral_compartment_ontology.py
+# → output/oral/ontology_audit.csv
 ```
 
 ## PBPK compartment graph visualizer
@@ -75,14 +85,64 @@ npm run dev
 ```
 
 Open the URL shown (default http://localhost:5173), then upload `output/euromix.ttl` or any
-`output/oral/ttl/*.ttl` file. Use **Export SVG** / **Export PNG** to save the diagram.
+`output/oral/ttl/*.ttl` file. Use **Export SVG** / **Export PNG** to save the diagram, or
+**Export diagram TTL** to persist the pbpkg layout as RDF.
 
 Headless smoke test (requires `output/euromix.ttl`):
 
 ```bash
 cd visualizer && npm install && node scripts/verify-graph.mjs
 node scripts/verify-orthogonal.mjs
+node scripts/verify-pbpkg.mjs
+node scripts/verify-oral-corpus.mjs   # all 44 oral TTL + euromix
 ```
+
+Corpus layout audit CSV: `output/oral/layout_audit.csv`.
+
+## PBPKG graphical ontology
+
+The visualizer uses a three-layer semantic stack:
+
+| Layer | Artifact | Role |
+|-------|----------|------|
+| Domain | `pbpko.owl` | Physiology, compartments, parameters |
+| Information | SBML → RDF (`pbpkrdf:`) | Concrete model elements |
+| Graphical | `ontology/pbpkg.ttl` | Layout roles, scaffolds, route types |
+
+PBPKO compartment classes are linked to graphical layout roles via SSSOM
+(`mappings/pbpko_to_pbpkg.sssom.tsv`). The visualizer loads a browser registry
+(`visualizer/public/pbpkg-registry.json`) at startup.
+
+**Strict ontology mode:** roles, canonical types, scaffolds, and route types are
+resolved **only** from the registry (PBPKO → PBPKG SSSOM, glyph mappings, and
+declarative scaffold/route rules). Compartments without a role mapping get
+`OtherRole` and a sidebar warning; there are no compartment id/label heuristics.
+
+Rebuild the registry after editing the ontology or mappings:
+
+```bash
+python scripts/build_pbpkg_registry.py
+```
+
+Registry inputs:
+
+- `mappings/pbpko_to_pbpkg.sssom.tsv` — layout roles and categories
+- `mappings/pbpko_to_pbpkg-glyphs.csv` — subcompartment glyphs, parent organs, semantic types
+- `config/pbpkg-scaffold-rules.json` — body template selection rules
+- `config/pbpkg-route-rules.json` — flow edge route classification rules
+
+Key files:
+
+- `ontology/pbpkg.ttl` — layout roles, body scaffolds, flow route types, visual primitives
+- `ontology/pbpkrdf-diagram.ttl` — bridge properties (`pbpkg:depicts`, `pbpkg:hasSemanticRole`, …)
+- `visualizer/src/pbpkgRegistry.js` — runtime registry lookups
+- `visualizer/src/semanticRole.js` — ontology-only role assignment
+- `visualizer/src/resolveCanonical.js` — glyph/parent/semantic-type resolution
+- `visualizer/src/chooseScaffold.js` — declarative scaffold rule evaluator
+- `visualizer/src/resolveRoute.js` — declarative route rule evaluator
+- `visualizer/src/serializeDiagram.js` — export diagram instances as Turtle
+- `scripts/audit_oral_compartment_ontology.py` — oral corpus PBPKO/PBPKG audit
+- `visualizer/scripts/verify-oral-corpus.mjs` — batch layout verification (45 models)
 
 ## Inputs
 
@@ -120,7 +180,14 @@ python src/sbml_to_turtle.py
 - `src/sbml_to_turtle.py`: orchestration, XML preparation, Morph-KGC execution, and validation report.
 - `src/pbpko_index.py`: one-time OWL → term index builder.
 - `src/pbpko_matcher.py`: tiered matcher and coverage reporting.
-- `scripts/batch_oral_annotation.py`: batch oral models and coverage metrics.
+- `scripts/batch_oral_annotation.py`: batch oral models and coverage metrics (`--include-review`).
+- `scripts/audit_oral_compartment_ontology.py`: audit oral TTL PBPKO/PBPKG coverage.
+- `scripts/build_pbpkg_registry.py`: build visualizer PBPKG registry JSON.
+- `ontology/pbpkg.ttl`: PBPK graphical ontology (layout roles, scaffolds, routes).
+- `mappings/pbpko_to_pbpkg.sssom.tsv`: PBPKO → PBPKG layout role mappings.
+- `mappings/pbpko_to_pbpkg-glyphs.csv`: PBPKO → glyph/parent/semantic-type mappings.
+- `config/pbpkg-scaffold-rules.json`: declarative body scaffold selection rules.
+- `config/pbpkg-route-rules.json`: declarative flow route classification rules.
 
 ## Deprecated
 

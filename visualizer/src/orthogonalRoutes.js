@@ -87,14 +87,13 @@ function buildPath(from, to, routeType, lane) {
  * @param {number} channelOffset
  */
 function routeArterialToOrgan(from, to, laneOffset, channelOffset) {
-  const enterY = centerY(to);
-  const exitY = clampY(from, centerY(from) + laneOffset);
+  const enterY = clampY(to, centerY(to) + laneOffset);
+  const exitY = clampY(from, enterY);
   const gutterX = from.x - CHANNEL_PAD - channelOffset;
 
   if (Math.abs(exitY - enterY) < 1) {
     return [
       { x: from.x, y: exitY },
-      { x: gutterX, y: exitY },
       { x: to.x + to.width, y: enterY },
     ];
   }
@@ -114,13 +113,12 @@ function routeArterialToOrgan(from, to, laneOffset, channelOffset) {
  */
 function routeOrganToVenous(from, to, laneOffset, channelOffset) {
   const exitY = clampY(from, centerY(from) + laneOffset);
-  const enterY = clampY(to, centerY(from) + laneOffset);
+  const enterY = clampY(to, exitY);
   const gutterX = to.x + to.width + CHANNEL_PAD + channelOffset;
 
   if (Math.abs(exitY - enterY) < 1) {
     return [
       { x: from.x, y: exitY },
-      { x: gutterX, y: exitY },
       { x: to.x + to.width, y: enterY },
     ];
   }
@@ -140,13 +138,12 @@ function routeOrganToVenous(from, to, laneOffset, channelOffset) {
  */
 function routeOrganToArterial(from, to, laneOffset, channelOffset) {
   const exitY = clampY(from, centerY(from) + laneOffset);
-  const enterY = clampY(to, centerY(to) + laneOffset);
+  const enterY = clampY(to, exitY);
   const gutterX = to.x - CHANNEL_PAD - channelOffset;
 
   if (Math.abs(exitY - enterY) < 1) {
     return [
       { x: from.x + from.width, y: exitY },
-      { x: gutterX, y: exitY },
       { x: to.x, y: enterY },
     ];
   }
@@ -165,14 +162,13 @@ function routeOrganToArterial(from, to, laneOffset, channelOffset) {
  * @param {number} channelOffset
  */
 function routeVenousOut(from, to, laneOffset, channelOffset) {
-  const exitY = clampY(from, centerY(from) + laneOffset);
+  const exitY = clampY(from, centerY(to) + laneOffset);
   const enterY = clampY(to, centerY(to) + laneOffset);
   const gutterX = from.x + from.width + CHANNEL_PAD + channelOffset;
 
   if (Math.abs(exitY - enterY) < 1) {
     return [
       { x: from.x + from.width, y: exitY },
-      { x: gutterX, y: exitY },
       { x: to.x, y: enterY },
     ];
   }
@@ -190,6 +186,16 @@ function routeVenousOut(from, to, laneOffset, channelOffset) {
  * @param {number} laneOffset
  */
 function routePortalToLiver(from, to, laneOffset) {
+  const faceGap = Math.abs(from.x - (to.x + to.width));
+  const mostlyVertical =
+    Math.abs(centerY(to) - centerY(from)) > Math.abs((to.x + to.width / 2) - (from.x + from.width / 2));
+  if (mostlyVertical || faceGap <= CHANNEL_PAD * 2) {
+    return routeBetweenVerticalFaces(
+      anchorOnVerticalFace(from, to, "out", laneOffset),
+      anchorOnVerticalFace(to, from, "in", laneOffset)
+    );
+  }
+
   const y = clampY(from, centerY(from) + laneOffset);
   const targetY = centerY(to);
   if (Math.abs(y - targetY) < 1) {
@@ -198,7 +204,7 @@ function routePortalToLiver(from, to, laneOffset) {
       { x: to.x + to.width, y: targetY },
     ];
   }
-  const midX = (from.x + to.x + to.width) / 2;
+  const midX = offsetMidpoint(from.x, to.x + to.width, CHANNEL_PAD);
   return [
     { x: from.x, y },
     { x: midX, y },
@@ -210,25 +216,13 @@ function routePortalToLiver(from, to, laneOffset) {
 /** Gut → liver when stacked vertically (portal below hepatic layer). */
 function routePortalVertical(from, to, laneOffset) {
   const { start, end } = verticalFaceAnchors(from, to);
-  const gutterX = stackGutterX(from, to, CHANNEL_PAD, laneOffset);
-  return [
-    start,
-    { x: gutterX, y: start.y },
-    { x: gutterX, y: end.y },
-    end,
-  ];
+  return routeBetweenVerticalFaces(start, end);
 }
 
 /** Skin stacks and other vertically adjacent organs — corridor outside boxes. */
 function routeVerticalStackLink(from, to, laneOffset) {
   const { start, end } = verticalFaceAnchors(from, to);
-  const gutterX = stackGutterX(from, to, CHANNEL_PAD, laneOffset);
-  return [
-    start,
-    { x: gutterX, y: start.y },
-    { x: gutterX, y: end.y },
-    end,
-  ];
+  return routeBetweenVerticalFaces(start, end);
 }
 
 /**
@@ -293,6 +287,64 @@ function routeBetweenAnchors(start, end) {
     { x: start.x, y: end.y },
     { x: end.x, y: end.y },
   ];
+}
+
+/**
+ * Top/bottom attachments should leave and enter components vertically, with bends in the gap.
+ * @param {{x:number,y:number}} start
+ * @param {{x:number,y:number}} end
+ */
+function routeBetweenVerticalFaces(start, end) {
+  if (Math.abs(start.x - end.x) < 1 || Math.abs(start.y - end.y) < 1) {
+    return [
+      { x: start.x, y: start.y },
+      { x: end.x, y: end.y },
+    ];
+  }
+
+  const midY = (start.y + end.y) / 2;
+  return [
+    { x: start.x, y: start.y },
+    { x: start.x, y: midY },
+    { x: end.x, y: midY },
+    { x: end.x, y: end.y },
+  ];
+}
+
+/**
+ * Keep elbow midpoints from landing directly beside either component.
+ * @param {number} startX
+ * @param {number} endX
+ * @param {number} clearance
+ */
+function offsetMidpoint(startX, endX, clearance) {
+  const midX = (startX + endX) / 2;
+  if (Math.abs(midX - startX) < clearance) {
+    return startX + Math.sign(midX - startX || endX - startX || 1) * clearance;
+  }
+  if (Math.abs(midX - endX) < clearance) {
+    return endX + Math.sign(midX - endX || startX - endX || -1) * clearance;
+  }
+  return midX;
+}
+
+/**
+ * @param {LayoutNode} node
+ * @param {LayoutNode} toward
+ * @param {'in'|'out'} direction
+ * @param {number} laneOffset
+ */
+function anchorOnVerticalFace(node, toward, direction, laneOffset) {
+  const cx = clampX(node, toward.x + toward.width / 2 + laneOffset);
+  const downward = centerY(toward) >= centerY(node);
+  if (downward) {
+    return direction === "out"
+      ? { x: cx, y: node.y + node.height }
+      : { x: cx, y: node.y + node.height };
+  }
+  return direction === "out"
+    ? { x: cx, y: node.y }
+    : { x: cx, y: node.y };
 }
 
 /**
