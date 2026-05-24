@@ -1,0 +1,20 @@
+{
+  "name": "pbpk-visualizer",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@joint/core": "^4.2.4",
+    "elkjs": "^0.11.1",
+    "n3": "^1.26.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.60.0",
+    "vite": "^6.2.0"
+  }
+}

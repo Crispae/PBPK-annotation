@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PBPK Model Visualizer</title>
+    <link rel="stylesheet" href="/styles/visualizer.css" />
+  </head>
+  <body>
+    <header class="toolbar">
+      <h1>PBPK Model Visualizer</h1>
+      <div class="toolbar-actions">
+        <label class="file-label">
+          Load Turtle
+          <input type="file" id="ttl-input" accept=".ttl,.turtle,text/turtle" />
+        </label>
+        <span class="layout-hint" title="Semantically constrained schematic layout">
+          Schematic PBPK layout
+        </span>
+        <div class="viewer-toggles" role="group" aria-label="Diagram options">
+          <label class="toggle" title="PBPK circulation templates + ELK for organ–organ links">
+            <input type="checkbox" id="opt-elk-routing" checked />
+            ELK routing
+          </label>
+          <label class="toggle" title="Experimental: one ELK pass on whole graph (often spider-like on PBPK)">
+            <input type="checkbox" id="opt-full-graph-elk" />
+            Full-graph ELK
+          </label>
+          <label class="toggle" title="Drag compartments and link vertices; pan on empty canvas">
+            <input type="checkbox" id="opt-editable" checked />
+            Editable
+          </label>
+          <label class="toggle" title="Re-run ELK / PBPK routing after moving a compartment">
+            <input type="checkbox" id="opt-auto-reroute" checked />
+            Auto re-route
+          </label>
+        </div>
+        <div class="viewer-tools" role="group" aria-label="Canvas tools">
+          <button type="button" id="reroute-btn" title="Re-run ELK / PBPK routing">Re-route</button>
+          <button type="button" id="zoom-out" title="Zoom out">−</button>
+          <button type="button" id="zoom-fit" title="Fit diagram">Fit</button>
+          <button type="button" id="zoom-in" title="Zoom in">+</button>
+        </div>
+        <button type="button" id="export-svg">Export SVG</button>
+        <button type="button" id="export-png">Export PNG</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="sidebar">
+        <section id="model-info" class="panel">
+          <h2>Model</h2>
+          <p id="model-title" class="muted">Upload a .ttl file to begin.</p>
+          <dl id="model-stats" class="stats hidden"></dl>
+          <p id="layout-warning" class="layout-warning hidden"></p>
+        </section>
+        <section class="panel legend">
+          <h2>Legend</h2>
+          <ul>
+            <li><span class="swatch blood"></span> Blood (venous / arterial)</li>
+            <li><span class="swatch tissue"></span> Tissue / organ (incl. kidney)</li>
+            <li><span class="swatch excretion"></span> Elimination sink (e.g. urine)</li>
+            <li><span class="swatch other"></span> Other / unannotated</li>
+          </ul>
+        </section>
+        <section id="tooltip" class="panel tooltip hidden"></section>
+      </aside>
+
+      <div id="graph-container" class="graph-container">
+        <p id="placeholder" class="placeholder">Load a PBPK RDF/Turtle file (e.g. output/euromix.ttl).</p>
+        <div id="paper-mount" class="joint-paper hidden" aria-label="PBPK compartment graph"></div>
+      </div>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

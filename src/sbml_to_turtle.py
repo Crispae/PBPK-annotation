@@ -8,11 +8,17 @@ with Morph-KGC, and then adds a small curated PBPKO annotation layer.
 from __future__ import annotations
 
 import argparse
-import csv
 import sys
+import warnings
 from pathlib import Path
 from typing import Iterable
 from xml.etree import ElementTree as ET
+
+_SRC_DIR = Path(__file__).resolve().parent
+if str(_SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(_SRC_DIR))
+
+import pbpko_matcher
 
 from rdflib import Graph, Namespace, URIRef
 from rdflib.namespace import DCTERMS, RDF, RDFS
@@ -172,79 +178,34 @@ def prepare_sbml_xml(input_path: Path, prepared_path: Path) -> ET.ElementTree:
     return tree
 
 
-def load_lookup(lookup_path: Path) -> list[dict[str, str]]:
-    with lookup_path.open(newline="", encoding="utf-8") as handle:
-        return list(csv.DictReader(handle))
-
-
-def matching_terms(
-    lookup: list[dict[str, str]],
-    element_type: str,
-    element_id: str,
-    label: str,
-) -> list[dict[str, str]]:
-    element_id_lower = element_id.lower()
-    label_lower = label.lower()
-    matches: list[dict[str, str]] = []
-    for row in lookup:
-        if row["element_type"] != element_type:
-            continue
-        match_text = row["match_text"].lower()
-        match_kind = row["match_kind"]
-        if match_kind == "exact_id" and element_id_lower == match_text:
-            matches.append(row)
-        elif match_kind == "exact_name" and label_lower == match_text:
-            matches.append(row)
-        elif match_kind == "prefix_id" and element_id_lower.startswith(match_text):
-            matches.append(row)
-    return matches
-
-
-def write_annotation_matches(
+def run_pbpko_matching(
     prepared_tree: ET.ElementTree,
-    lookup_path: Path,
-    output_path: Path,
-) -> int:
-    lookup = load_lookup(lookup_path)
-    root = prepared_tree.getroot()
-    model = first_child(root, "model")
-    if model is None:
-        return 0
-
-    model_id = model.attrib["id"]
-    rows: list[dict[str, str]] = []
-    seen_matches: set[tuple[str, str, str, str]] = set()
-    for list_name, child_name, element_type in [
-        ("listOfCompartments", "compartment", "compartment"),
-        ("listOfParameters", "parameter", "parameter"),
-    ]:
-        container = first_child(model, list_name)
-        for child in iter_children(container, child_name):
-            element_id = child.attrib.get("id", "")
-            for term in matching_terms(lookup, element_type, element_id, label_for(child)):
-                match_key = (model_id, element_type, element_id, term["ontology_iri"])
-                if match_key in seen_matches:
-                    continue
-                seen_matches.add(match_key)
-                rows.append(
-                    {
-                        "model_id": model_id,
-                        "element_type": element_type,
-                        "element_id": element_id,
-                        "ontology_iri": term["ontology_iri"],
-                        "ontology_label": term["ontology_label"],
-                    }
-                )
-
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    with output_path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(
-            handle,
-            fieldnames=["model_id", "element_type", "element_id", "ontology_iri", "ontology_label"],
-        )
-        writer.writeheader()
-        writer.writerows(rows)
-    return len(rows)
+    index_path: Path,
+    synonyms_path: Path,
+    auto_path: Path,
+    review_path: Path,
+    unmapped_path: Path,
+    auto_threshold: float,
+    review_threshold: float,
+    include_review: bool,
+) -> tuple[int, dict[str, object]]:
+    auto_rows, review_rows, unmapped_rows, stats = pbpko_matcher.match_model(
+        prepared_tree,
+        index_path,
+        synonyms_path,
+        auto_threshold=auto_threshold,
+        review_threshold=review_threshold,
+    )
+    materialized = pbpko_matcher.write_match_outputs(
+        auto_path,
+        review_path,
+        unmapped_path,
+        auto_rows,
+        review_rows,
+        unmapped_rows,
+        include_review=include_review,
+    )
+    return materialized, stats
 
 
 def materialize_with_morph_kgc(config_path: Path) -> Graph:
@@ -282,7 +243,8 @@ def write_validation_report(
     prepared_tree: ET.ElementTree,
     graph: Graph,
     annotation_matches: int,
-    warnings: list[str],
+    attr_warnings: list[str],
+    coverage_stats: dict[str, object] | None = None,
 ) -> None:
     lines = [
         "SBML to Turtle validation report",
@@ -307,10 +269,13 @@ def write_validation_report(
         "Optional attribute warnings",
         "---------------------------",
     ]
-    if warnings:
-        lines.extend(f"- {warning}" for warning in warnings)
+    if attr_warnings:
+        lines.extend(f"- {warning}" for warning in attr_warnings)
     else:
         lines.append("- None")
+
+    if coverage_stats:
+        lines.extend(["", pbpko_matcher.format_coverage_report(coverage_stats).rstrip()])
 
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -321,12 +286,70 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--input", default="euromix.sbml", type=Path, help="Input SBML XML file.")
     parser.add_argument("--config", default="config/morph_kgc.ini", type=Path, help="Morph-KGC config file.")
     parser.add_argument("--prepared", default="data/sbml_prepared.xml", type=Path, help="Prepared XML for RML.")
-    parser.add_argument("--lookup", default="data/pbpk_term_lookup.csv", type=Path, help="PBPKO lookup CSV.")
+    parser.add_argument(
+        "--pbpko-index",
+        default="data/pbpko_term_index.csv",
+        type=Path,
+        help="Pre-built PBPKO term index (run src/pbpko_index.py once).",
+    )
+    parser.add_argument(
+        "--synonyms",
+        default="data/pbpko_synonyms.csv",
+        type=Path,
+        help="Curated PBPKO synonym aliases.",
+    )
+    parser.add_argument(
+        "--annotation-auto",
+        default="data/pbpk_annotation_auto.csv",
+        type=Path,
+        help="Auto-accepted PBPKO matches consumed by Morph-KGC.",
+    )
+    parser.add_argument(
+        "--annotation-review",
+        default="data/pbpk_annotation_review.csv",
+        type=Path,
+        help="Review-tier PBPKO matches (not materialized unless --include-review).",
+    )
+    parser.add_argument(
+        "--unmapped",
+        default="data/pbpk_unmapped.csv",
+        type=Path,
+        help="Rejected or unmapped SBML elements.",
+    )
+    parser.add_argument(
+        "--lookup",
+        default=None,
+        type=Path,
+        help="Deprecated alias for --synonyms.",
+    )
     parser.add_argument(
         "--annotation-matches",
-        default="data/pbpk_annotation_matches.csv",
+        default=None,
         type=Path,
-        help="Prepared PBPKO annotation matches consumed by Morph-KGC.",
+        help="Deprecated alias for --annotation-auto.",
+    )
+    parser.add_argument(
+        "--auto-threshold",
+        default=0.85,
+        type=float,
+        help="Minimum confidence for auto-accepted matches.",
+    )
+    parser.add_argument(
+        "--review-threshold",
+        default=0.60,
+        type=float,
+        help="Minimum confidence for review queue (below goes to unmapped).",
+    )
+    parser.add_argument(
+        "--include-review",
+        action="store_true",
+        help="Materialize review-tier matches in addition to auto matches.",
+    )
+    parser.add_argument(
+        "--coverage-report",
+        default="output/annotation_coverage.txt",
+        type=Path,
+        help="Annotation coverage summary.",
     )
     parser.add_argument("--output", default="output/euromix.ttl", type=Path, help="Output Turtle file.")
     parser.add_argument("--report", default="output/validation_report.txt", type=Path, help="Validation report.")
@@ -335,20 +358,51 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
+    if args.lookup is not None:
+        warnings.warn("--lookup is deprecated; use --synonyms", DeprecationWarning, stacklevel=1)
+        args.synonyms = args.lookup
+    if args.annotation_matches is not None:
+        warnings.warn("--annotation-matches is deprecated; use --annotation-auto", DeprecationWarning, stacklevel=1)
+        args.annotation_auto = args.annotation_matches
+
     prepared_tree = prepare_sbml_xml(args.input, args.prepared)
-    warnings = collect_optional_attribute_warnings(prepared_tree)
-    annotation_matches = write_annotation_matches(prepared_tree, args.lookup, args.annotation_matches)
+    attr_warnings = collect_optional_attribute_warnings(prepared_tree)
+    annotation_matches, coverage_stats = run_pbpko_matching(
+        prepared_tree,
+        args.pbpko_index,
+        args.synonyms,
+        args.annotation_auto,
+        args.annotation_review,
+        args.unmapped,
+        args.auto_threshold,
+        args.review_threshold,
+        args.include_review,
+    )
     graph = materialize_with_morph_kgc(args.config)
     bind_namespaces(graph)
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     graph.serialize(destination=args.output, format="turtle")
-    write_validation_report(args.report, prepared_tree, graph, annotation_matches, warnings)
+    write_validation_report(
+        args.report,
+        prepared_tree,
+        graph,
+        annotation_matches,
+        attr_warnings,
+        coverage_stats,
+    )
+    args.coverage_report.parent.mkdir(parents=True, exist_ok=True)
+    args.coverage_report.write_text(
+        pbpko_matcher.format_coverage_report(coverage_stats),
+        encoding="utf-8",
+    )
 
     print(f"Wrote {args.output} with {len(graph)} triples")
     print(f"Wrote {args.report}")
-    if warnings:
-        print(f"Warnings: {len(warnings)} optional attribute(s) not mapped (see report)")
+    print(f"Wrote {args.coverage_report}")
+    print(f"PBPKO auto matches: {annotation_matches}")
+    if attr_warnings:
+        print(f"Warnings: {len(attr_warnings)} optional attribute(s) not mapped (see report)")
     return 0
 
 

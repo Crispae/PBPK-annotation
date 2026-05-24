@@ -48,3 +48,7 @@ Thumbs.db
 *.log
 *.tmp
 .cache/
+
+# PBPK visualizer (Node)
+visualizer/node_modules/
+visualizer/dist/

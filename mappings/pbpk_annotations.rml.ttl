@@ -1,32 +1,17 @@
 @prefix rr: <http://www.w3.org/ns/r2rml#> .
 @prefix rml: <http://semweb.mmlab.be/ns/rml#> .
 @prefix ql: <http://semweb.mmlab.be/ns/ql#> .
-@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
-@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix pbpkrdf: <https://w3id.org/pbpk-rdf/schema#> .
 
 <#PBPKAnnotationMap>
     a rr:TriplesMap ;
     rml:logicalSource [
-        rml:source "data/pbpk_annotation_matches.csv" ;
+        rml:source "data/pbpk_annotation_auto.csv" ;
         rml:referenceFormulation ql:CSV
     ] ;
     rr:subjectMap [
         rr:template "https://w3id.org/pbpk-model/{model_id}/{element_type}/{element_id}"
-    ] ;
-    rr:predicateObjectMap [
-        rr:predicate rdf:type ;
-        rr:objectMap [
-            rml:reference "ontology_iri" ;
-            rr:termType rr:IRI
-        ]
-    ] ;
-    rr:predicateObjectMap [
-        rr:predicate dcterms:subject ;
-        rr:objectMap [
-            rml:reference "ontology_iri" ;
-            rr:termType rr:IRI
-        ]
     ] ;
     rr:predicateObjectMap [
         rr:predicate pbpkrdf:hasOntologyClass ;
@@ -38,4 +23,30 @@
     rr:predicateObjectMap [
         rr:predicate pbpkrdf:ontologyLabel ;
         rr:objectMap [ rml:reference "ontology_label" ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate pbpkrdf:annotationMethod ;
+        rr:objectMap [ rml:reference "match_method" ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate pbpkrdf:annotationTier ;
+        rr:objectMap [ rml:reference "match_tier" ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate pbpkrdf:annotationConfidence ;
+        rr:objectMap [ rml:reference "confidence" ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate pbpkrdf:matchedOn ;
+        rr:objectMap [ rml:reference "matched_on" ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicateMap [
+            rml:reference "skos_predicate_iri" ;
+            rr:termType rr:IRI
+        ] ;
+        rr:objectMap [
+            rml:reference "ontology_iri" ;
+            rr:termType rr:IRI
+        ]
     ] .
