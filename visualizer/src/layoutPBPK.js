@@ -8,8 +8,7 @@ import { applyCollapsePolicy, chooseDisplayMode, lumpMinimalTissues } from "./co
 import { placeBodyRegions } from "./placeBodyRegions.js";
 import { expandLocalMotifs } from "./expandMotifs.js";
 import { computeBounds, enrichNodeGeometry } from "./geometry.js";
-import { routeAllEdgesElk } from "./elkRoute.js";
-import { routeAllEdgesOrthogonal } from "./orthogonalRoutes.js";
+import { routeEdges } from "./routing/routeEdges.js";
 import { hasBloodPools, isBloodColumn, LAYOUT_MODE } from "./semanticRole.js";
 
 /**
@@ -43,9 +42,10 @@ export async function layoutPBPK(graph, config = {}) {
   enrichNodeGeometry(visibleNodes);
 
   const nodesById = Object.fromEntries(visibleNodes.map((n) => [n.id, n]));
-  const edges = cfg.orthogonalOnly
-    ? routeAllEdgesOrthogonal(nodesById, canonical.edges, cfg)
-    : await routeAllEdgesElk(nodesById, canonical.edges, cfg);
+  const edges = await routeEdges(nodesById, canonical.edges, {
+    ...cfg,
+    useElk: !cfg.orthogonalOnly,
+  });
   const bounds = computeBounds(visibleNodes, edges, cfg.margin);
 
   const layoutMode = hasBloodPools(visibleNodes) ? LAYOUT_MODE.schematic : LAYOUT_MODE.degraded;

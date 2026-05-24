@@ -1,14 +1,13 @@
 /** JointJS viewer toggles (persisted in localStorage). */
 
-export const VIEWER_STORAGE_KEY = "pbpk-visualizer-viewer-options-v4";
+export const VIEWER_STORAGE_KEY = "pbpk-visualizer-viewer-options-v5";
 
 /** @typedef {{ elkRouting: boolean, fullGraphElk: boolean, editable: boolean, autoReroute: boolean }} ViewerOptions */
 
 export const defaultViewerOptions = {
-  /** PBPK templates + per-edge ELK for organ–organ links (recommended). */
+  /** Keep PBPK node placement, but let ELK route edges against those fixed positions. */
   elkRouting: true,
-  /** Full-graph ELK on the Joint graph — often messy on PBPK scaffolds; off by default. */
-  fullGraphElk: false,
+  fullGraphElk: true,
   editable: true,
   autoReroute: true,
 };
@@ -29,7 +28,7 @@ export function loadViewerOptions() {
     return {
       ...defaultViewerOptions,
       elkRouting: parsed.elkRouting ?? (legacyElkOnly ? true : parsed.elkLayout ?? true),
-      fullGraphElk: parsed.fullGraphElk ?? false,
+      fullGraphElk: parsed.fullGraphElk ?? defaultViewerOptions.fullGraphElk,
       editable: parsed.editable ?? defaultViewerOptions.editable,
       autoReroute: parsed.autoReroute ?? defaultViewerOptions.autoReroute,
     };
