@@ -61,11 +61,66 @@ export function routeAllEdgesOrthogonal(nodesById, edges, _layoutCfg = {}) {
  */
 export function avoidNodeObstacles(points, from, to, allNodes) {
   if (points.length < 2) return points;
-  const obstacles = allNodes.filter((node) => node.id !== from.id && node.id !== to.id);
-  if (!pathIntersectsObstacles(points, obstacles)) return points;
 
-  const routed = routeManhattanAroundObstacles(points[0], points[points.length - 1], obstacles);
-  return routed.length >= 2 ? simplifyPath(routed) : points;
+  const sourceSide = sideForPathEndpoint(points, from, true);
+  const targetSide = sideForPathEndpoint(points, to, false);
+  const sourceAnchor = centeredSidePoint(from, sourceSide);
+  const targetAnchor = centeredSidePoint(to, targetSide);
+  const sourceStub = outsideStubPoint(from, sourceSide);
+  const targetStub = outsideStubPoint(to, targetSide);
+
+  const obstacles = allNodes.filter((node) => hasGeometry(node));
+  const middle = routeManhattanAroundObstacles(sourceStub, targetStub, obstacles);
+
+  if (middle.length >= 2) {
+    return simplifyPath([sourceAnchor, ...middle, targetAnchor]);
+  }
+
+  return simplifyPath([sourceAnchor, sourceStub, targetStub, targetAnchor]);
+}
+
+/**
+ * Keep arrowheads attached to the center of the selected compartment side.
+ * Lane fan-out happens outside the box, never by sliding the endpoint on the border.
+ * @param {Array<{x:number,y:number}>} points
+ * @param {LayoutNode} from
+ * @param {LayoutNode} to
+ */
+function centerEndpointAnchors(points, from, to) {
+  const sourceSide = sideForPathEndpoint(points, from, true);
+  const targetSide = sideForPathEndpoint(points, to, false);
+  const sourceAnchor = centeredSidePoint(from, sourceSide);
+  const targetAnchor = centeredSidePoint(to, targetSide);
+  const sourceStub = outsideStubPoint(from, sourceSide);
+  const targetStub = outsideStubPoint(to, targetSide);
+  const middle = points.slice(1, -1);
+  const out = [sourceAnchor, sourceStub];
+
+  if (middle.length) {
+    appendBridge(
+      out,
+      sourceStub,
+      middle[0],
+      isHorizontalSide(sourceSide) ? "source-horizontal" : "source-vertical"
+    );
+    for (let i = 1; i < middle.length; i += 1) out.push(middle[i]);
+    appendBridge(
+      out,
+      out[out.length - 1],
+      targetStub,
+      isHorizontalSide(targetSide) ? "target-horizontal" : "target-vertical"
+    );
+  } else {
+    appendBridge(
+      out,
+      sourceStub,
+      targetStub,
+      isHorizontalSide(sourceSide) ? "source-horizontal" : "source-vertical"
+    );
+  }
+
+  out.push(targetAnchor);
+  return simplifyPath(out);
 }
 
 /**
@@ -77,6 +132,11 @@ function routeManhattanAroundObstacles(start, end, obstacles) {
   const rects = obstacles.map((node) => expandRect(node, OBSTACLE_PAD));
   const xs = uniqueSorted([start.x, end.x]);
   const ys = uniqueSorted([start.y, end.y]);
+
+  for (const rect of rects) {
+    xs.push(rect.x - CHANNEL_PAD, rect.x + rect.width + CHANNEL_PAD);
+    ys.push(rect.y - CHANNEL_PAD, rect.y + rect.height + CHANNEL_PAD);
+  }
 
   if (rects.length) {
     const minX = Math.min(start.x, end.x, ...rects.map((r) => r.x)) - OBSTACLE_PAD * 2;
@@ -428,6 +488,110 @@ function offsetMidpoint(startX, endX, clearance) {
   return midX;
 }
 
+/**
+ * @param {Array<{x:number,y:number}>} points
+ * @param {LayoutNode} node
+ * @param {boolean} isSource
+ * @returns {'left'|'right'|'top'|'bottom'}
+ */
+function sideForPathEndpoint(points, node, isSource) {
+  const endpoint = isSource ? points[0] : points[points.length - 1];
+  const adjacent = isSource ? points[1] : points[points.length - 2];
+  if (!adjacent) return sideForEndpoint(endpoint, node);
+
+  const boundarySide = sideForEndpoint(endpoint, node);
+  if (
+    (boundarySide === "left" && Math.abs(endpoint.x - node.x) < 0.5) ||
+    (boundarySide === "right" && Math.abs(endpoint.x - (node.x + node.width)) < 0.5)
+  ) {
+    return boundarySide;
+  }
+
+  const dx = adjacent.x - endpoint.x;
+  const dy = adjacent.y - endpoint.y;
+  if (Math.abs(dx) >= Math.abs(dy) && Math.abs(dx) > 0.5) {
+    if (isSource) return dx > 0 ? "right" : "left";
+    return dx > 0 ? "right" : "left";
+  }
+  if (Math.abs(dy) > 0.5) {
+    if (isSource) return dy > 0 ? "bottom" : "top";
+    return dy > 0 ? "bottom" : "top";
+  }
+  return sideForEndpoint(endpoint, node);
+}
+
+/**
+ * @param {{x:number,y:number}} point
+ * @param {LayoutNode} node
+ * @returns {'left'|'right'|'top'|'bottom'}
+ */
+function sideForEndpoint(point, node) {
+  const distances = [
+    { side: "left", distance: Math.abs(point.x - node.x) },
+    { side: "right", distance: Math.abs(point.x - (node.x + node.width)) },
+    { side: "top", distance: Math.abs(point.y - node.y) },
+    { side: "bottom", distance: Math.abs(point.y - (node.y + node.height)) },
+  ];
+  distances.sort((a, b) => a.distance - b.distance);
+  return /** @type {'left'|'right'|'top'|'bottom'} */ (distances[0].side);
+}
+
+/**
+ * @param {LayoutNode} node
+ * @param {'left'|'right'|'top'|'bottom'} side
+ */
+function centeredSidePoint(node, side) {
+  const cx = node.x + node.width / 2;
+  const cy = centerY(node);
+  if (side === "left") return { x: node.x, y: cy };
+  if (side === "right") return { x: node.x + node.width, y: cy };
+  if (side === "top") return { x: cx, y: node.y };
+  return { x: cx, y: node.y + node.height };
+}
+
+/**
+ * @param {LayoutNode} node
+ * @param {'left'|'right'|'top'|'bottom'} side
+ */
+function outsideStubPoint(node, side) {
+  const center = centeredSidePoint(node, side);
+  if (side === "left") return { x: node.x - CHANNEL_PAD, y: center.y };
+  if (side === "right") return { x: node.x + node.width + CHANNEL_PAD, y: center.y };
+  if (side === "top") return { x: center.x, y: node.y - CHANNEL_PAD };
+  return { x: center.x, y: node.y + node.height + CHANNEL_PAD };
+}
+
+/** @param {'left'|'right'|'top'|'bottom'} side */
+function isHorizontalSide(side) {
+  return side === "left" || side === "right";
+}
+
+/**
+ * @param {Array<{x:number,y:number}>} out
+ * @param {{x:number,y:number}} from
+ * @param {{x:number,y:number}} to
+ * @param {'source-horizontal'|'source-vertical'|'target-horizontal'|'target-vertical'} mode
+ */
+function appendBridge(out, from, to, mode) {
+  if (Math.abs(from.x - to.x) < 0.5 || Math.abs(from.y - to.y) < 0.5) {
+    out.push(to);
+    return;
+  }
+
+  if (mode === "source-horizontal" || mode === "target-horizontal") {
+    out.push({
+      x: mode === "source-horizontal" ? from.x : to.x,
+      y: mode === "source-horizontal" ? to.y : from.y,
+    });
+  } else {
+    out.push({
+      x: mode === "source-vertical" ? to.x : from.x,
+      y: mode === "source-vertical" ? from.y : to.y,
+    });
+  }
+  out.push(to);
+}
+
 /** @param {unknown} node */
 function hasGeometry(node) {
   return (
@@ -628,23 +792,15 @@ function anchorOnSide(node, toward, direction, laneOffset) {
 
   if (Math.abs(dx) >= Math.abs(dy)) {
     if (dx >= 0) {
-      return direction === "out"
-        ? anchors?.right || { x: node.x + node.width, y: cy }
-        : anchors?.left || { x: node.x, y: clampY(node, ty + laneOffset) };
+      return anchors?.right || { x: node.x + node.width, y: cy };
     }
-    return direction === "out"
-      ? anchors?.left || { x: node.x, y: cy }
-      : anchors?.right || { x: node.x + node.width, y: clampY(node, ty + laneOffset) };
+    return anchors?.left || { x: node.x, y: cy };
   }
 
   if (dy >= 0) {
-    return direction === "out"
-      ? anchors?.bottom || { x: cx, y: node.y + node.height }
-      : anchors?.top || { x: clampX(node, tx), y: node.y };
+    return anchors?.bottom || { x: cx, y: node.y + node.height };
   }
-  return direction === "out"
-    ? anchors?.top || { x: cx, y: node.y }
-    : anchors?.bottom || { x: clampX(node, tx), y: node.y + node.height };
+  return anchors?.top || { x: cx, y: node.y };
 }
 
 /** @param {LayoutNode} node */

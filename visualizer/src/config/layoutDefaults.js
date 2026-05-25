@@ -4,16 +4,16 @@ export const semanticLayout = {
   margin: 40,
   titleBand: 8,
   bloodColumnWidth: 52,
-  centerColumnWidth: 320,
+  centerColumnWidth: 620,
   columnGap: 72,
   rowGap: 44,
   intraGap: 24,
-  totalWidth: 640,
+  totalWidth: 1080,
   trackFractions: {
-    venous: 0.15,
-    lymph: 0.28,
+    venous: 0.1,
+    lymph: 0.22,
     center: 0.5,
-    arterial: 0.85,
+    arterial: 0.9,
   },
   portalSpread: 0.2,
   compact: false,
@@ -29,8 +29,8 @@ export const edgeRouting = {
 };
 
 export const nodeBox = {
-  width: 150,
-  height: 64,
+  width: 184,
+  height: 76,
   rx: 8,
   headerHeight: 22,
 };

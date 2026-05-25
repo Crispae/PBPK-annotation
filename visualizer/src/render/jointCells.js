@@ -12,7 +12,7 @@ export function createCompartmentElement(node) {
   const palette = paletteFor(node);
   const isBlood = node.semanticRole === "venous" || node.semanticRole === "arterial";
   const title = node.id;
-  const subtitle = truncate(node.ontologyLabel || node.label, 28);
+  const subtitle = truncate(node.ontologyLabel || node.label, 24);
 
   if (isBlood) {
     return new shapes.standard.Rectangle({
