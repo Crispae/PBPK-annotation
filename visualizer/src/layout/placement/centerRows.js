@@ -70,14 +70,23 @@ function appendSystemicRows(rows, systemic, options) {
  * @param {object} node
  * @param {number} x
  * @param {number} y
- * @param {number} w
- * @param {number} h
+ * @param {number} [w]
+ * @param {number} [h]
  */
 export function placeNode(node, x, y, w, h) {
   node.x = x;
   node.y = y;
-  node.width = w;
-  node.height = h;
+  if (w != null) node.width = w;
+  if (h != null) node.height = h;
+}
+
+/** @param {Array<object>} nodes */
+function rowDimensions(nodes, organW, organH, innerGap) {
+  const totalW =
+    nodes.reduce((sum, node) => sum + (node.width ?? organW), 0) +
+    Math.max(0, nodes.length - 1) * innerGap;
+  const maxH = Math.max(...nodes.map((node) => node.height ?? organH));
+  return { totalW, maxH };
 }
 
 /**
@@ -93,7 +102,12 @@ export function layoutCenterRow(row, startX, y, cfg) {
 
   if (row.type === "hepatic") {
     const node = row.nodes[0];
-    if (node) placeNode(node, startX + (centerW - organW) / 2, y, organW, organH);
+    if (node) {
+      const w = node.width ?? organW;
+      const h = node.height ?? organH;
+      placeNode(node, startX + (centerW - w) / 2, y, w, h);
+      return h;
+    }
     return organH;
   }
 
@@ -103,8 +117,11 @@ export function layoutCenterRow(row, startX, y, cfg) {
 
   const nodes = row.nodes;
   if (nodes.length === 1) {
-    placeNode(nodes[0], startX + (centerW - organW) / 2, y, organW, organH);
-    return organH;
+    const node = nodes[0];
+    const w = node.width ?? organW;
+    const h = node.height ?? organH;
+    placeNode(node, startX + (centerW - w) / 2, y, w, h);
+    return h;
   }
 
   return layoutHorizontalRow(nodes, startX, y, cfg, metrics, false);
@@ -124,23 +141,28 @@ function layoutHorizontalRow(nodes, startX, y, cfg, metrics, isPortalBand) {
   const n = nodes.length;
   if (n === 0) return 0;
 
+  const { totalW, maxH } = rowDimensions(nodes, organW, organH, innerGap);
   const spread = isPortalBand ? (cfg.portalSpread ?? 0.2) * centerW : 0;
-  const totalW = n * organW + (n - 1) * innerGap;
-  const bandW = isPortalBand && n > 1 ? Math.max(totalW, spread * (n - 1) + organW) : totalW;
-  let x = startX + (centerW - bandW) / 2;
+  const bandW = isPortalBand && n > 1 ? Math.max(totalW, spread * (n - 1) + (nodes[0].width ?? organW)) : totalW;
 
   if (isPortalBand && n > 1) {
-    const step = (bandW - organW) / (n - 1);
+    const firstW = nodes[0].width ?? organW;
+    const lastW = nodes[n - 1].width ?? organW;
+    const firstCenter = startX + (centerW - bandW) / 2 + firstW / 2;
+    const lastCenter = startX + (centerW + bandW) / 2 - lastW / 2;
     for (let i = 0; i < n; i += 1) {
-      placeNode(nodes[i], Math.round(startX + (centerW - bandW) / 2 + i * step), y, organW, organH);
+      const centerX =
+        n === 1 ? startX + centerW / 2 : firstCenter + (i * (lastCenter - firstCenter)) / (n - 1);
+      placeNode(nodes[i], Math.round(centerX - nodes[i].width / 2), y);
       nodes[i].layoutLayer = "portal_group";
     }
-    return organH;
+    return maxH;
   }
 
+  let x = startX + (centerW - totalW) / 2;
   for (const node of nodes) {
-    placeNode(node, x, y, organW, organH);
-    x += organW + innerGap;
+    placeNode(node, x, y);
+    x += (node.width ?? organW) + innerGap;
   }
-  return organH;
+  return maxH;
 }

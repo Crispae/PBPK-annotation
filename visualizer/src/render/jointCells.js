@@ -1,5 +1,6 @@
 import { shapes } from "@joint/core";
 import { colors, paletteFor } from "../config/palette.js";
+import { labelTypography } from "../layout/measureLabel.js";
 
 export function edgeKey(edge) {
   return `flow:${edge.from}->${edge.to}`;
@@ -12,7 +13,7 @@ export function createCompartmentElement(node) {
   const palette = paletteFor(node);
   const isBlood = node.semanticRole === "venous" || node.semanticRole === "arterial";
   const title = node.id;
-  const subtitle = truncate(node.ontologyLabel || node.label, 24);
+  const labelText = Array.isArray(node.labelLines) ? node.labelLines.join("\n") : title;
 
   if (isBlood) {
     return new shapes.standard.Rectangle({
@@ -44,8 +45,8 @@ export function createCompartmentElement(node) {
     });
   }
 
-  const lines = [title, subtitle];
-  if (node.ontologyClass) lines.push(node.ontologyClass);
+  const innerW = Math.max(40, node.width - labelTypography.paddingX);
+  const innerH = Math.max(24, node.height - labelTypography.paddingY);
 
   return new shapes.standard.Rectangle({
     id: node.id,
@@ -61,13 +62,17 @@ export function createCompartmentElement(node) {
         ry: 8,
       },
       label: {
-        text: lines.join("\n"),
+        text: labelText,
         fill: palette.text,
-        fontSize: 11,
+        fontSize: labelTypography.fontSize,
         fontFamily: "system-ui, sans-serif",
         fontWeight: 600,
-        lineHeight: "1.35em",
-        textWrap: { width: Math.max(40, node.width - 16), height: Math.max(24, node.height - 12), ellipsis: true },
+        lineHeight: `${labelTypography.lineHeight}px`,
+        textWrap: {
+          width: innerW,
+          height: innerH,
+          ellipsis: Boolean(node.labelTruncated),
+        },
         x: "calc(w/2)",
         y: "calc(h/2)",
         textAnchor: "middle",
@@ -186,9 +191,4 @@ function formatEdgeLabel(edge) {
   const first = edge.reactions[0];
   if (edge.reactions.length === 1) return edge.reversible ? `${first} ↔` : first;
   return edge.reversible ? `${first},+${edge.reactions.length - 1} ↔` : `${first},+${edge.reactions.length - 1}`;
-}
-
-function truncate(text, max) {
-  if (!text || text.length <= max) return text;
-  return `${text.slice(0, max - 1)}…`;
 }

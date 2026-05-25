@@ -29,8 +29,13 @@ export const edgeRouting = {
 };
 
 export const nodeBox = {
-  width: 184,
-  height: 76,
+  /** Default / fallback when label measurement is unavailable. */
+  width: 160,
+  height: 64,
+  minWidth: 120,
+  minHeight: 56,
+  maxWidth: 240,
+  maxHeight: 120,
   rx: 8,
   headerHeight: 22,
 };
@@ -41,8 +46,8 @@ export const nodeBox = {
 export function getLayoutMetrics(cfg) {
   const scale = cfg.compact ? 0.85 : 1;
   return {
-    organW: Math.round(nodeBox.width * scale),
-    organH: Math.round(nodeBox.height * scale),
+    organW: Math.round(nodeBox.minWidth * scale),
+    organH: Math.round(nodeBox.minHeight * scale),
     centerW: cfg.centerColumnWidth,
     innerGap: cfg.intraGap,
   };

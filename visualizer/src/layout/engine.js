@@ -1,4 +1,5 @@
-import { nodeBox, semanticLayout as defaultCfg } from "../config/layoutDefaults.js";
+import { semanticLayout as defaultCfg } from "../config/layoutDefaults.js";
+import { applyDynamicNodeSizes } from "./measureLabel.js";
 import { classifyModel } from "../semantic/classifyModel.js";
 import { normalizeToCanonicalGraph } from "../semantic/normalizeGraph.js";
 import { assignNodesToRegions } from "../semantic/assignRegions.js";
@@ -65,10 +66,7 @@ export async function layoutPBPK(graph, config = {}) {
 
   lumpMinimalTissues(canonical.nodes, template);
 
-  for (const node of canonical.nodes) {
-    node.width = isBloodColumn(node) ? cfg.bloodColumnWidth : nodeBox.width;
-    node.height = nodeBox.height;
-  }
+  applyDynamicNodeSizes(canonical.nodes, cfg);
 
   const visibleNodes = canonical.nodes.filter((n) => !n.layoutHidden);
   applyVolumeScale(visibleNodes, cfg);

@@ -43,12 +43,14 @@ export function placeFallbackLayout(nodes, cfg) {
   let y = cfg.margin;
 
   for (const node of sorted) {
-    const w = isBloodColumn(node) ? cfg.bloodColumnWidth : metrics.organW;
-    const h = isBloodColumn(node) ? nodeBox.height : metrics.organH;
+    const w = isBloodColumn(node) ? cfg.bloodColumnWidth : (node.width ?? metrics.organW);
+    const h = isBloodColumn(node) ? nodeBox.minHeight : (node.height ?? metrics.organH);
     node.x = isBloodColumn(node) ? cfg.margin : startX;
     node.y = y;
-    node.width = w;
-    node.height = h;
+    if (isBloodColumn(node)) {
+      node.width = w;
+      node.height = h;
+    }
     y += h + cfg.rowGap;
   }
 }
