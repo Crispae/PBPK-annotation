@@ -89,8 +89,9 @@ export function laneGroupKey(routeType, from, to, edge) {
     case "lymph_return":
       return `lymph:${edge.from}->${edge.to}`;
     case "organ_to_organ":
-      return `organ:${edge.from}->${edge.to}`;
+    case "other":
+      return `organ-out:${from.id}`;
     default:
-      return `${edge.from}->${edge.to}`;
+      return `link-out:${from.id}`;
   }
 }

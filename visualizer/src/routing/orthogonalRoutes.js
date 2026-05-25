@@ -54,6 +54,15 @@ export function routeAllEdgesOrthogonal(nodesById, edges, _layoutCfg = {}) {
 /**
  * Replace paths that run through unrelated compartments with an obstacle-aware
  * Manhattan route. Endpoints are allowed to touch only their source/target boxes.
+ *
+ * Strategy:
+ *   1. If the input path is already orthogonal and clear of all non-endpoint
+ *      obstacles, snap its endpoints to the centred face anchors and return.
+ *   2. Otherwise run an A* Manhattan search between the outside stubs. The
+ *      search is constrained to horizontal/vertical moves only.
+ *   3. If A* fails or the result has a diagonal segment, fall back to an L-
+ *      shape via `appendBridge` so the output is *always* orthogonal.
+ *
  * @param {Array<{x:number,y:number}>} points
  * @param {LayoutNode} from
  * @param {LayoutNode} to
@@ -69,14 +78,91 @@ export function avoidNodeObstacles(points, from, to, allNodes) {
   const sourceStub = outsideStubPoint(from, sourceSide);
   const targetStub = outsideStubPoint(to, targetSide);
 
-  const obstacles = allNodes.filter((node) => hasGeometry(node));
+  const otherObstacles = allNodes.filter(
+    (node) => hasGeometry(node) && node !== from && node !== to
+  );
+
+  // Fast path: original orthogonal route is already safe – just normalise its
+  // endpoints to the face centres.
+  if (isOrthogonalPoints(points) && !pathIntersectsObstacles(points, otherObstacles)) {
+    return centerEndpointAnchors(points, from, to);
+  }
+
+  // Slow path: A* between the outside stubs treating *all* nodes as obstacles.
+  const obstacles = allNodes.filter(hasGeometry);
   const middle = routeManhattanAroundObstacles(sourceStub, targetStub, obstacles);
 
   if (middle.length >= 2) {
-    return simplifyPath([sourceAnchor, ...middle, targetAnchor]);
+    const candidate = simplifyPath([sourceAnchor, ...middle, targetAnchor]);
+    if (isOrthogonalPoints(candidate)) return candidate;
   }
 
-  return simplifyPath([sourceAnchor, sourceStub, targetStub, targetAnchor]);
+  return fallbackOrthogonalBridge(
+    sourceAnchor,
+    sourceStub,
+    targetStub,
+    targetAnchor,
+    sourceSide,
+    targetSide
+  );
+}
+
+/**
+ * @param {Array<{x:number,y:number}>} points
+ */
+function isOrthogonalPoints(points) {
+  for (let i = 1; i < points.length; i += 1) {
+    const dx = Math.abs(points[i].x - points[i - 1].x);
+    const dy = Math.abs(points[i].y - points[i - 1].y);
+    if (dx > 0.5 && dy > 0.5) return false;
+  }
+  return true;
+}
+
+/**
+ * Always-orthogonal fallback. Builds [anchor → stub → corner → stub → anchor].
+ * The corner is chosen so the segments leaving each stub are aligned with the
+ * face they exit (horizontal for left/right, vertical for top/bottom).
+ * @param {{x:number,y:number}} sourceAnchor
+ * @param {{x:number,y:number}} sourceStub
+ * @param {{x:number,y:number}} targetStub
+ * @param {{x:number,y:number}} targetAnchor
+ * @param {'left'|'right'|'top'|'bottom'} sourceSide
+ * @param {'left'|'right'|'top'|'bottom'} targetSide
+ */
+function fallbackOrthogonalBridge(
+  sourceAnchor,
+  sourceStub,
+  targetStub,
+  targetAnchor,
+  sourceSide,
+  targetSide
+) {
+  const out = [sourceAnchor, sourceStub];
+  const srcHoriz = isHorizontalSide(sourceSide);
+  const tgtHoriz = isHorizontalSide(targetSide);
+
+  if (srcHoriz && tgtHoriz) {
+    const midX = (sourceStub.x + targetStub.x) / 2;
+    if (Math.abs(sourceStub.y - targetStub.y) > 0.5) {
+      out.push({ x: midX, y: sourceStub.y });
+      out.push({ x: midX, y: targetStub.y });
+    }
+  } else if (!srcHoriz && !tgtHoriz) {
+    const midY = (sourceStub.y + targetStub.y) / 2;
+    if (Math.abs(sourceStub.x - targetStub.x) > 0.5) {
+      out.push({ x: sourceStub.x, y: midY });
+      out.push({ x: targetStub.x, y: midY });
+    }
+  } else if (srcHoriz && !tgtHoriz) {
+    out.push({ x: targetStub.x, y: sourceStub.y });
+  } else {
+    out.push({ x: sourceStub.x, y: targetStub.y });
+  }
+
+  out.push(targetStub);
+  out.push(targetAnchor);
+  return simplifyPath(out);
 }
 
 /**

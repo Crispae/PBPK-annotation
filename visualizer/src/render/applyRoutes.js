@@ -1,4 +1,6 @@
 import { g, util } from "@joint/core";
+import { routeAllEdgesOrthogonal } from "../routing/orthogonalRoutes.js";
+import { buildNodesByIdFromGraph, canonicalEdgesFromLayout } from "../routing/routeEdges.js";
 
 /**
  * @param {import('@joint/core').dia.Graph} graph
@@ -112,42 +114,23 @@ function clampPointToBBoxEdge(point, bbox) {
 }
 
 /**
- * While a compartment is dragged, drop fixed route vertices and use boundary
- * anchors so incident links stay visually attached to the moving box.
+ * Recompute all edge routes from live compartment positions using the PBPK
+ * orthogonal router (90° bends, lane spacing, obstacle avoidance).
+ * Used while dragging and after manual displacement so edges never collapse
+ * to diagonal center-to-center lines.
+ *
  * @param {import('@joint/core').dia.Graph} graph
- * @param {string} elementId
+ * @param {{ nodes: Array<object>, edges: Array<object> }} layoutGraph
+ * @returns {number} number of links updated
  */
-export function stretchConnectedLinks(graph, elementId) {
-  const element = graph.getCell(elementId);
-  if (!element?.isElement()) return;
-
-  for (const link of graph.getConnectedLinks(element)) {
-    const source = link.getSourceElement();
-    const target = link.getTargetElement();
-    if (!source || !target) continue;
-
-    link.set({
-      vertices: [],
-      router: null,
-      source: {
-        id: source.id,
-        anchor: { name: "center" },
-        connectionPoint: { name: "boundary", args: { stroke: true } },
-      },
-      target: {
-        id: target.id,
-        anchor: { name: "center" },
-        connectionPoint: { name: "boundary", args: { stroke: true } },
-      },
-    });
-    link.connector("straight", { cornerType: "point" });
-    link.attr({
-      line: { connection: true },
-      wrapper: { connection: true },
-    });
-    link.removeAttr("line/d");
-    link.removeAttr("wrapper/d");
-  }
+export function applyLiveOrthogonalRoutes(graph, layoutGraph) {
+  syncLayoutNodePositions(graph, layoutGraph);
+  const nodesById = buildNodesByIdFromGraph(graph, layoutGraph.nodes);
+  const canonicalEdges = canonicalEdgesFromLayout(layoutGraph);
+  const routes = routeAllEdgesOrthogonal(nodesById, canonicalEdges);
+  const applied = applyRoutedEdges(graph, routes);
+  layoutGraph.edges = routes;
+  return applied;
 }
 
 /**

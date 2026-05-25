@@ -1,8 +1,8 @@
 import { dia, shapes } from "@joint/core";
 import {
+  applyLiveOrthogonalRoutes,
   applyRoutedEdges,
   captureCompartmentPositions,
-  stretchConnectedLinks,
   syncLayoutNodePositions,
 } from "./applyRoutes.js";
 import { createCompartmentElement, createFlowLink, drawTrackBands } from "./jointCells.js";
@@ -25,6 +25,7 @@ import { defaultViewerOptions } from "../config/viewerOptions.js";
  *   layoutGraph: object,
  *   options: ViewerOptions,
  *   rerouteTimer: ReturnType<typeof setTimeout> | null,
+ *   dragRerouteFrame: number | null,
  *   resizeObserver: ResizeObserver | null,
  *   zoomLevel: number,
  * } | null} */
@@ -133,24 +134,20 @@ export async function renderJointGraph(container, layoutGraph, viewerOptions = {
     layoutGraph,
     options,
     rerouteTimer: null,
+    dragRerouteFrame: null,
     resizeObserver,
     zoomLevel: paper.scale().sx,
   };
 
   wirePaperEvents(paper, graph, layoutGraph, container, {
-    onDragMove: (elementId) => {
-      stretchConnectedLinks(graph, elementId);
-      refreshLinkViews(paper, graph);
+    onDragMove: () => {
+      scheduleDragReroute();
     },
-    onDragEnd: (elementId) => {
-      queueDragReroute(elementId);
+    onDragEnd: () => {
+      queueDragReroute(null);
     },
     onLinkAdjust: () => {
-      if (activeView?.options.autoReroute) {
-        queueDragReroute(null);
-      } else {
-        refreshLinkViews(paper, graph);
-      }
+      queueDragReroute(null);
     },
   });
   const zoomLevel = setupPanZoom(paper, graph, container, {
@@ -225,38 +222,49 @@ async function rerouteSemantic(graph, layoutGraph, options) {
 }
 
 /**
- * Defer re-routing until JointJS commits the final drag position.
- * @param {string | null} elementId
+ * Throttled orthogonal re-route while a compartment is being dragged.
+ * Keeps 90° bends and lane spacing instead of diagonal stretch lines.
  */
-function queueDragReroute(elementId) {
+function scheduleDragReroute() {
+  if (!activeView?.options.editable) return;
+  if (activeView.dragRerouteFrame != null) return;
+  activeView.dragRerouteFrame = requestAnimationFrame(() => {
+    if (!activeView) return;
+    activeView.dragRerouteFrame = null;
+    applyLiveOrthogonalRoutes(activeView.graph, activeView.layoutGraph);
+    refreshLinkViews(activeView.paper, activeView.graph);
+  });
+}
+
+/**
+ * Defer re-routing until JointJS commits the final drag position.
+ * @param {string | null} _elementId
+ */
+function queueDragReroute(_elementId) {
   if (!activeView?.options.editable) return;
   if (activeView.rerouteTimer) clearTimeout(activeView.rerouteTimer);
   activeView.rerouteTimer = setTimeout(() => {
     if (!activeView) return;
     activeView.rerouteTimer = null;
     requestAnimationFrame(() => {
-      finishDragReroute(elementId).catch((err) => console.warn("Re-route failed:", err));
+      finishDragReroute().catch((err) => console.warn("Re-route failed:", err));
     });
   }, 16);
 }
 
-/**
- * @param {string | null} elementId
- */
-async function finishDragReroute(elementId) {
+async function finishDragReroute() {
   if (!activeView) return;
   const { graph, layoutGraph, options, paper } = activeView;
-  syncLayoutNodePositions(graph, layoutGraph);
 
-  if (options.autoReroute) {
-    await rerouteActiveGraph();
-  } else if (elementId) {
-    stretchConnectedLinks(graph, elementId);
-    refreshLinkViews(paper, graph);
-    return;
-  }
-
+  // Always restore orthogonal routes after manual displacement.
+  applyLiveOrthogonalRoutes(graph, layoutGraph);
   refreshLinkViews(paper, graph);
+
+  // Optional full profile routing (ELK / full-graph) when auto-reroute is on.
+  if (options.autoReroute && (options.fullGraphElk || options.elkRouting)) {
+    await rerouteActiveGraph();
+    refreshLinkViews(paper, graph);
+  }
 }
 
 /**
@@ -294,6 +302,7 @@ export function setHighlight(nodeId) {
 export function disposeJointGraph() {
   if (!activeView) return;
   if (activeView.rerouteTimer) clearTimeout(activeView.rerouteTimer);
+  if (activeView.dragRerouteFrame != null) cancelAnimationFrame(activeView.dragRerouteFrame);
   activeView.resizeObserver?.disconnect();
   activeView.paper.remove();
   activeView.graph.clear();
