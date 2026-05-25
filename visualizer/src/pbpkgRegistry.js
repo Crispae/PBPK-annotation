@@ -18,6 +18,7 @@ function normalizeRegistry(data) {
     focusOrgans: data.focusOrgans || {},
     scaffoldRules: data.scaffoldRules || [],
     routeRules: data.routeRules || [],
+    representationProfiles: data.representationProfiles || [],
   };
 }
 
@@ -92,6 +93,10 @@ export function getScaffoldRules() {
 
 export function getRouteRules() {
   return registry.routeRules;
+}
+
+export function getRepresentationProfiles() {
+  return registry.representationProfiles;
 }
 
 export function getBloodOntologyIds() {

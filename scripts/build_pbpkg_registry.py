@@ -144,6 +144,7 @@ def build_registry(
     glyph_csv: Path,
     scaffold_rules_path: Path,
     route_rules_path: Path,
+    representation_profiles_path: Path,
 ) -> dict:
     keys = load_ontology_keys(ontology_path)
     roles, categories, blood_ids = load_sssom_mappings(
@@ -155,7 +156,7 @@ def build_registry(
     kidney_ids = sorted(pid for pid in roles.keys() if pid == "PBPKO_00557")
 
     return {
-        "version": "0.2.0",
+        "version": "0.3.0",
         "ontology": "https://w3id.org/pbpkg",
         "roles": roles,
         "categories": categories,
@@ -173,6 +174,7 @@ def build_registry(
         "categoryIris": keys["categoryIris"],
         "scaffoldRules": load_json_rules(scaffold_rules_path),
         "routeRules": load_json_rules(route_rules_path),
+        "representationProfiles": load_json_rules(representation_profiles_path),
     }
 
 
@@ -183,6 +185,11 @@ def main() -> None:
     parser.add_argument("--glyphs", type=Path, default=Path("mappings/pbpko_to_pbpkg-glyphs.csv"))
     parser.add_argument("--scaffold-rules", type=Path, default=Path("config/pbpkg-scaffold-rules.json"))
     parser.add_argument("--route-rules", type=Path, default=Path("config/pbpkg-route-rules.json"))
+    parser.add_argument(
+        "--representation-profiles",
+        type=Path,
+        default=Path("config/pbpkg-representation-profiles.json"),
+    )
     parser.add_argument("--output", type=Path, default=Path("visualizer/public/pbpkg-registry.json"))
     args = parser.parse_args()
 
@@ -192,13 +199,16 @@ def main() -> None:
         args.glyphs,
         args.scaffold_rules,
         args.route_rules,
+        args.representation_profiles,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(registry, indent=2, sort_keys=False) + "\n", encoding="utf-8")
     print(
         f"Wrote {args.output} "
         f"({len(registry['roles'])} roles, {len(registry['glyphs'])} glyphs, "
-        f"{len(registry['scaffoldRules'])} scaffold rules, {len(registry['routeRules'])} route rules)"
+        f"{len(registry['scaffoldRules'])} scaffold rules, "
+        f"{len(registry['routeRules'])} route rules, "
+        f"{len(registry['representationProfiles'])} representation profiles)"
     )
 
 

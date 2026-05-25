@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "ontology": "https://w3id.org/pbpkg",
   "roles": {
     "PBPKO_00561": "venous",
@@ -350,6 +350,115 @@
     {
       "priority": 99,
       "route": "other"
+    }
+  ],
+  "representationProfiles": [
+    {
+      "id": "whole_body_standard",
+      "priority": 10,
+      "description": "Whole-body PBPK with canonical blood pools and semantic scaffold.",
+      "when": {
+        "hasBloodPools": true,
+        "isWholeBody": true,
+        "unmappedRoleRatio_lte": 0.2
+      },
+      "scaffold": "whole_body_classic",
+      "layout": {
+        "compact": false,
+        "scaleByVolume": true
+      },
+      "routing": {
+        "elkRouting": true,
+        "fullGraphElk": false
+      }
+    },
+    {
+      "id": "whole_body_gi_first_pass",
+      "priority": 12,
+      "description": "Whole-body model with GI absorption and portal/liver first-pass emphasis.",
+      "when": {
+        "hasBloodPools": true,
+        "hasGIAbsorption": true,
+        "unmappedRoleRatio_lte": 0.25
+      },
+      "scaffold": "whole_body_with_gi",
+      "layout": {
+        "compact": false,
+        "scaleByVolume": true
+      },
+      "routing": {
+        "elkRouting": true,
+        "fullGraphElk": false
+      }
+    },
+    {
+      "id": "whole_body_lymph",
+      "priority": 14,
+      "description": "Whole-body model with explicit lymphatic return paths.",
+      "when": {
+        "hasBloodPools": true,
+        "hasLymph": true,
+        "unmappedRoleRatio_lte": 0.25
+      },
+      "scaffold": "whole_body_with_lymph",
+      "layout": {
+        "compact": false,
+        "scaleByVolume": true
+      },
+      "routing": {
+        "elkRouting": true,
+        "fullGraphElk": false
+      }
+    },
+    {
+      "id": "minimal_or_sparse_pbpk",
+      "priority": 30,
+      "description": "Small/minimal PBPK models with reduced compartment granularity.",
+      "when": {
+        "isMinimalPBPK": true
+      },
+      "scaffold": "minimal_pbpk",
+      "layout": {
+        "compact": true,
+        "scaleByVolume": false
+      },
+      "routing": {
+        "elkRouting": false,
+        "fullGraphElk": false
+      }
+    },
+    {
+      "id": "organ_focused_or_unmapped",
+      "priority": 80,
+      "description": "Fallback profile for sparse or weakly mapped models; prioritize readability.",
+      "when": {
+        "focusOrgan_set": true,
+        "unmappedRoleRatio_lte": 0.6
+      },
+      "scaffold": "organ_focused_pbpk",
+      "layout": {
+        "compact": true,
+        "scaleByVolume": false
+      },
+      "routing": {
+        "elkRouting": false,
+        "fullGraphElk": false
+      }
+    },
+    {
+      "id": "generic_fallback",
+      "priority": 999,
+      "description": "Safe fallback profile for arbitrary PBPK graphs.",
+      "when": {},
+      "scaffold": "whole_body_classic",
+      "layout": {
+        "compact": true,
+        "scaleByVolume": false
+      },
+      "routing": {
+        "elkRouting": false,
+        "fullGraphElk": false
+      }
     }
   ]
 }

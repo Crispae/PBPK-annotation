@@ -9,6 +9,7 @@ import { placeBodyRegions } from "./placeBodyRegions.js";
 import { expandLocalMotifs } from "./expandMotifs.js";
 import { computeBounds, enrichNodeGeometry } from "./geometry.js";
 import { routeEdges } from "./routing/routeEdges.js";
+import { buildSemanticIR, selectRepresentationProfile } from "./representationProfiles.js";
 import { hasBloodPools, isBloodColumn, LAYOUT_MODE } from "./semanticRole.js";
 
 /**
@@ -17,11 +18,17 @@ import { hasBloodPools, isBloodColumn, LAYOUT_MODE } from "./semanticRole.js";
  * @param {object} [config]
  */
 export async function layoutPBPK(graph, config = {}) {
-  const cfg = { ...defaultCfg, ...config };
+  const baseCfg = { ...defaultCfg, ...config };
 
   const semantic = classifyModel(graph);
   const canonical = normalizeToCanonicalGraph(graph, semantic);
-  const template = chooseScaffold(semantic);
+  const profile = selectRepresentationProfile({
+    semantic,
+    canonicalNodes: canonical.nodes,
+    edgeCount: graph.edges?.length || 0,
+  });
+  const template = profile.scaffold || chooseScaffold(semantic);
+  const cfg = { ...baseCfg, ...(profile.layout || {}) };
   const regions = assignNodesToRegions(canonical, template);
   const displayMode = chooseDisplayMode(semantic.nodeCount, semantic);
   const policy = applyCollapsePolicy(canonical.nodes, semantic, displayMode, cfg);
@@ -53,11 +60,24 @@ export async function layoutPBPK(graph, config = {}) {
   /** @type {import('./layoutIR.js').LayoutIR} */
   const layoutIR = {
     template,
+    profile: {
+      id: profile.id,
+      confidence: profile.confidence,
+      matchedBy: profile.matchedBy,
+      description: profile.description,
+    },
     displayMode,
     regions: summarizeRegions(regions),
     motifs,
     tracks,
     semantic,
+    semanticIR: buildSemanticIR({
+      semantic,
+      canonicalNodes: canonical.nodes,
+      canonicalEdges: edges,
+      profile,
+      scaffold: template,
+    }),
     edges: canonical.edges.map((e) => ({ from: e.from, to: e.to })),
   };
 
@@ -69,6 +89,7 @@ export async function layoutPBPK(graph, config = {}) {
     layoutMode,
     layoutDescription: TEMPLATE_DESCRIPTIONS[template] || "Semantic PBPK layout.",
     template,
+    profile: layoutIR.profile,
     displayMode,
     tracks,
     layoutIR,

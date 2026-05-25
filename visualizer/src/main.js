@@ -236,6 +236,11 @@ function updateModelStats(nodeCount, edgeCount) {
   let routingLabel = "PBPK orthogonal templates";
   if (viewerOptions.elkRouting) routingLabel = "PBPK templates + ELK (organ links)";
   if (viewerOptions.fullGraphElk) routingLabel = "Full-graph ELK fixed (optional)";
+  const profileId = currentLayout.profile?.id || "—";
+  const profileConfidence = formatPercent(currentLayout.profile?.confidence);
+  const profileMatchedBy = currentLayout.profile?.matchedBy?.length
+    ? currentLayout.profile.matchedBy.join(", ")
+    : "fallback";
 
   modelStats.classList.remove("hidden");
   modelStats.innerHTML = `
@@ -247,7 +252,18 @@ function updateModelStats(nodeCount, edgeCount) {
     <dt>Renderer</dt><dd>JointJS</dd>
     <dt>Template</dt><dd>${currentLayout.template || "—"}</dd>
     <dt>Detail</dt><dd>${currentLayout.displayMode || "—"}</dd>
+    <dt>Profile</dt><dd>${profileId}</dd>
+    <dt>Profile confidence</dt><dd>${profileConfidence}</dd>
+    <dt>Profile matched by</dt><dd>${profileMatchedBy}</dd>
   `;
+}
+
+/**
+ * @param {number | undefined} value
+ */
+function formatPercent(value) {
+  if (typeof value !== "number" || Number.isNaN(value)) return "—";
+  return `${Math.round(Math.max(0, Math.min(1, value)) * 100)}%`;
 }
 
 /**
