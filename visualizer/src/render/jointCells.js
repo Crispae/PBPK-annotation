@@ -1,5 +1,5 @@
 import { shapes } from "@joint/core";
-import { colors, paletteFor } from "../palette.js";
+import { colors, paletteFor } from "../config/palette.js";
 
 export function edgeKey(edge) {
   return `flow:${edge.from}->${edge.to}`;

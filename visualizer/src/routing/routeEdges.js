@@ -1,5 +1,5 @@
-import { routeAllEdgesElk } from "../elkRoute.js";
-import { routeAllEdgesOrthogonal } from "../orthogonalRoutes.js";
+import { routeAllEdgesElk } from "./elkRoute.js";
+import { routeAllEdgesOrthogonal } from "./orthogonalRoutes.js";
 
 /**
  * @param {Record<string, object>} nodesById

@@ -1,5 +1,5 @@
 import ELK from "elkjs/lib/elk.bundled.js";
-import { simplifyPath } from "../geometry.js";
+import { simplifyPath } from "../layout/geometry.js";
 
 const elk = new ELK();
 

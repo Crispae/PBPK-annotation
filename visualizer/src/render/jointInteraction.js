@@ -1,4 +1,4 @@
-import { colors } from "../palette.js";
+import { colors } from "../config/palette.js";
 
 /**
  * @param {import('../viewerOptions.js').ViewerOptions} options
