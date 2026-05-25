@@ -15,18 +15,83 @@ export function placeClassicPBPKLayout(nodes, cfg) {
   const hasLymph = nodes.some((n) => n.semanticType === "lymph");
   const centerNodes = nodes.filter((n) => !isBloodColumn(n));
 
-  const tracks = computeLayoutTracks(cfg, { hasVenous, hasArterial, hasLymph });
-  const centerX = tracks.centerLeft;
-  const rows = buildCenterRows(centerNodes, { compact: cfg.compact });
+  const layoutCfg = collapseGeometryForBloodPools(cfg, {
+    hasVenous,
+    hasArterial,
+    hasLymph,
+  });
 
-  let y = cfg.margin + cfg.titleBand;
+  const tracks = computeLayoutTracks(layoutCfg, { hasVenous, hasArterial, hasLymph });
+  const centerX = tracks.centerLeft;
+  const rows = buildCenterRows(centerNodes, { compact: layoutCfg.compact });
+
+  let y = layoutCfg.margin + layoutCfg.titleBand;
+  let previousLayer = null;
   for (const row of rows) {
-    const rowHeight = layoutCenterRow(row, centerX, y, cfg);
-    y += rowHeight + cfg.rowGap;
+    const rowHeight = layoutCenterRow(row, centerX, y, layoutCfg);
+    const nextLayer = row.layer ?? null;
+    const isSameBand = previousLayer != null && nextLayer === previousLayer;
+    const gap = isSameBand
+      ? (layoutCfg.intraGap ?? Math.round(layoutCfg.rowGap * 0.45))
+      : layoutCfg.rowGap;
+    y += rowHeight + gap;
+    previousLayer = nextLayer;
   }
 
-  placeBloodColumns(nodes, cfg, tracks);
+  placeBloodColumns(nodes, layoutCfg, tracks);
   return tracks;
+}
+
+/**
+ * Collapse the horizontal scaffold geometry when the model only has one blood
+ * pool side (or none).  A canvas designed for venous | center | arterial wastes
+ * a lot of room when only an arterial column exists – the center stack ends up
+ * floating ~250 px right of the remaining blood pool.
+ *
+ * We shrink `totalWidth` to fit only the columns we will actually draw, and
+ * reduce `centerColumnWidth` proportionally so the surviving column hugs the
+ * organ stack.
+ *
+ * @param {object} cfg
+ * @param {{ hasVenous:boolean, hasArterial:boolean, hasLymph:boolean }} flags
+ */
+function collapseGeometryForBloodPools(cfg, { hasVenous, hasArterial, hasLymph }) {
+  const bloodCount = (hasVenous ? 1 : 0) + (hasArterial ? 1 : 0);
+  if (bloodCount >= 2) return cfg;
+
+  const bw = cfg.bloodColumnWidth;
+  const gap = cfg.columnGap;
+  const margin = cfg.margin;
+  const minCenter = Math.max(220, Math.round(cfg.centerColumnWidth * 0.5));
+  const requestedCenter = Math.min(cfg.centerColumnWidth, Math.round(cfg.centerColumnWidth * 0.65));
+  const centerColumnWidth = Math.max(minCenter, requestedCenter);
+
+  const sideColumns = bloodCount * (bw + gap);
+  const totalWidth = margin * 2 + sideColumns + centerColumnWidth;
+
+  const centerFraction =
+    bloodCount === 0
+      ? 0.5
+      : hasVenous
+        ? (margin + bw + gap + centerColumnWidth / 2) / totalWidth
+        : (totalWidth - margin - centerColumnWidth / 2) / totalWidth;
+  const venousFraction =
+    bloodCount === 0 || !hasVenous ? 0.05 : (margin + bw / 2) / totalWidth;
+  const arterialFraction =
+    bloodCount === 0 || !hasArterial ? 0.95 : (totalWidth - margin - bw / 2) / totalWidth;
+
+  return {
+    ...cfg,
+    totalWidth,
+    centerColumnWidth,
+    trackFractions: {
+      ...(cfg.trackFractions || {}),
+      venous: venousFraction,
+      center: centerFraction,
+      arterial: arterialFraction,
+      lymph: hasLymph ? (cfg.trackFractions?.lymph ?? 0.28) : null,
+    },
+  };
 }
 
 /**

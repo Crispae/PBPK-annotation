@@ -461,13 +461,13 @@ function routePortalToLiver(from, to, laneOffset) {
 
 /** Gut → liver when stacked vertically (portal below hepatic layer). */
 function routePortalVertical(from, to, laneOffset) {
-  const { start, end } = verticalFaceAnchors(from, to);
+  const { start, end } = verticalFaceAnchors(from, to, laneOffset);
   return routeBetweenVerticalFaces(start, end);
 }
 
 /** Skin stacks and other vertically adjacent organs — corridor outside boxes. */
 function routeVerticalStackLink(from, to, laneOffset) {
-  const { start, end } = verticalFaceAnchors(from, to);
+  const { start, end } = verticalFaceAnchors(from, to, laneOffset);
   return routeBetweenVerticalFaces(start, end);
 }
 

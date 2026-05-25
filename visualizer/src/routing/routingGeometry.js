@@ -93,22 +93,38 @@ export function clampY(node, y) {
 
 /**
  * Top / bottom face anchors for vertical inter-organ links.
+ *
+ * `lateralOffset` shifts the attachment X inside the shared face overlap so
+ * multiple parallel edges between the same pair (e.g. LiverIC ↔ LiverVC with
+ * J7 and J8) get distinct vertical lanes instead of stacking on top of each
+ * other. The offset is clamped to the shared-face overlap window so the
+ * arrowhead never leaves the box face.
+ *
  * @param {{x:number,y:number,width:number,height:number}} from
  * @param {{x:number,y:number,width:number,height:number}} to
+ * @param {number} [lateralOffset]
  */
-export function verticalFaceAnchors(from, to) {
+export function verticalFaceAnchors(from, to, lateralOffset = 0) {
   const cx = sharedCenterX(from, to);
+  const leftOverlap = Math.max(from.x, to.x);
+  const rightOverlap = Math.min(from.x + from.width, to.x + to.width);
+  const halfWindow = Math.max(0, (rightOverlap - leftOverlap) / 2 - FACE_PAD);
+  const clampedOffset =
+    halfWindow <= 0
+      ? 0
+      : Math.max(-halfWindow, Math.min(halfWindow, lateralOffset));
+  const shiftedX = cx + clampedOffset;
   const upward = centerY(to) < centerY(from);
   if (upward) {
     return {
-      start: { x: cx, y: from.y },
-      end: { x: cx, y: to.y + to.height },
+      start: { x: shiftedX, y: from.y },
+      end: { x: shiftedX, y: to.y + to.height },
       upward: true,
     };
   }
   return {
-    start: { x: cx, y: from.y + from.height },
-    end: { x: cx, y: to.y },
+    start: { x: shiftedX, y: from.y + from.height },
+    end: { x: shiftedX, y: to.y },
     upward: false,
   };
 }
