@@ -61,6 +61,22 @@ export function hasBloodPools(nodes) {
   return nodes.some((n) => n.role === "venous" || n.role === "arterial");
 }
 
+/** Lumped/oral models that use a single plasma compartment instead of venous/arterial pools. */
+export function hasPlasmaHub(nodes) {
+  return nodes.some(
+    (n) =>
+      n.semanticType === "plasma" ||
+      n.ontologyClass === "PBPKO_00488" ||
+      /plasma/i.test(n.id || "") ||
+      /plasma/i.test(n.label || "")
+  );
+}
+
+/** Models that should use the schematic scaffold (not the degraded vertical list). */
+export function hasSchematicLayout(nodes) {
+  return hasBloodPools(nodes) || hasPlasmaHub(nodes);
+}
+
 export function isBloodColumn(node) {
   const role = node.role || node.semanticRole;
   return role === "venous" || role === "arterial";

@@ -2,8 +2,9 @@ import { getLayoutMetrics, nodeBox } from "./config.js";
 import { buildCenterRows, layoutCenterRow } from "./centerRows.js";
 import { centerStackExtents } from "./geometry.js";
 import { regionOrderForTemplate } from "./bodyTemplates.js";
+import { computeLayoutTracks } from "./layoutTracks.js";
 import { isBloodColumn } from "./semanticRole.js";
-import { placeClassicPBPKLayout, placeFallbackLayout, stretchBloodColumns } from "./placeClassicLayout.js";
+import { placeClassicPBPKLayout, placeFallbackLayout } from "./placeClassicLayout.js";
 
 /**
  * Place nodes according to region assignments and body template.
@@ -18,9 +19,9 @@ export function placeBodyRegions(regions, template, allNodes, cfg, policy = {}) 
   const layoutCfg = { ...cfg, compact: policy.compact ?? cfg.compact };
 
   if (template === "minimal_pbpk") {
-    placeMinimalLayout(regions, allNodes, layoutCfg);
+    const tracks = placeMinimalLayout(regions, allNodes, layoutCfg);
     tagRegions(regions, allNodes);
-    return { nodes: allNodes, tracks: null };
+    return { nodes: allNodes, tracks };
   }
 
   const visible = allNodes.filter((n) => !n.layoutHidden);
@@ -92,44 +93,112 @@ function layoutHorizontalStrip(stripNodes, startX, y, cfg, metrics) {
  * @param {object} cfg
  */
 function placeMinimalLayout(regions, allNodes, cfg) {
-  const metrics = getLayoutMetrics(cfg);
-  const order = ["lung_region", "organ_stack", "excretion_region"];
-  const startX = cfg.margin + cfg.bloodColumnWidth + cfg.columnGap;
+  const centerNodes = allNodes.filter((n) => !isBloodColumn(n));
+  const hasVenous = allNodes.some((n) => n.role === "venous");
+  const hasArterial = allNodes.some((n) => n.role === "arterial");
+  const tracks = computeLayoutTracks(cfg, { hasVenous, hasArterial, hasLymph: false });
+  const startX = tracks.centerLeft;
   let y = cfg.margin + cfg.titleBand;
 
-  for (const regionId of order) {
-    const region = regions[regionId];
-    const nodes = region?.nodes || [];
-    if (!nodes.length) continue;
-
-    if (regionId === "organ_stack" && nodes.length > 3) {
-      for (const row of buildCenterRows(nodes, { compact: true })) {
-        const h = layoutCenterRow(row, startX, y, { ...cfg, compact: true, centerColumnWidth: cfg.centerColumnWidth });
-        y += h + cfg.rowGap;
-      }
-      continue;
-    }
-
-    let x = startX;
-    for (const node of nodes) {
-      node.x = x;
-      node.y = y;
-      node.width = metrics.organW;
-      node.height = metrics.organH;
-      node.regionId = regionId;
-      x += metrics.organW + cfg.intraGap;
-    }
-    y += metrics.organH + cfg.rowGap;
+  const lungNodes = regions.lung_region?.nodes || [];
+  if (lungNodes.length) {
+    const row = {
+      type: lungNodes.length > 1 ? "horizontal" : "single",
+      nodes: lungNodes,
+      layer: "upper",
+    };
+    const h = layoutCenterRow(row, startX, y, { ...cfg, compact: false });
+    y += h + cfg.rowGap;
   }
 
-  const blood = allNodes.filter((n) => isBloodColumn(n));
-  for (const node of blood) {
-    node.x = cfg.margin;
+  const centerCompartments = collectMinimalCenterNodes(regions);
+  const organRows = buildCenterRows(centerCompartments, { compact: false });
+  for (const row of organRows) {
+    const h = layoutCenterRow(row, startX, y, { ...cfg, compact: false });
+    y += h + cfg.rowGap;
+  }
+
+  const excretionNodes = regions.excretion_region?.nodes || [];
+  if (excretionNodes.length) {
+    const row = {
+      type: excretionNodes.length > 1 ? "horizontal" : "single",
+      nodes: excretionNodes,
+      layer: "excretion",
+    };
+    const h = layoutCenterRow(row, startX, y, { ...cfg, compact: false });
+    y += h + cfg.rowGap;
+  }
+
+  const extents = centerStackExtents(centerNodes);
+  placeBloodTrackNodes(
+    allNodes.filter((n) => n.role === "venous"),
+    tracks.venousX,
+    extents,
+    cfg
+  );
+  placeBloodTrackNodes(
+    allNodes.filter((n) => n.role === "arterial"),
+    tracks.arterialX,
+    extents,
+    cfg
+  );
+
+  return tracks;
+}
+
+/**
+ * All non-blood compartments for minimal/oral scaffolds (organ stack + GI + portal/liver).
+ * @param {Record<string, import('./assignRegions.js').LayoutRegion>} regions
+ */
+function collectMinimalCenterNodes(regions) {
+  const seen = new Set();
+  /** @type {Array<object>} */
+  const nodes = [];
+
+  const add = (list) => {
+    for (const node of list || []) {
+      if (!node?.id || seen.has(node.id)) continue;
+      seen.add(node.id);
+      nodes.push(node);
+    }
+  };
+
+  add(regions.organ_stack?.nodes);
+  add(regions.gi_strip?.nodes);
+  add(regions.portal_block?.portal);
+  add(regions.portal_block?.liver);
+  return nodes;
+}
+
+/**
+ * @param {Array<object>} bloodNodes
+ * @param {number} trackX
+ * @param {{ minY: number, maxY: number, height: number } | null} extents
+ * @param {object} cfg
+ */
+function placeBloodTrackNodes(bloodNodes, trackX, extents, cfg) {
+  if (!bloodNodes.length) return;
+
+  if (bloodNodes.length === 1 && extents) {
+    const [node] = bloodNodes;
+    node.x = trackX;
+    node.y = extents.minY;
+    node.width = cfg.bloodColumnWidth;
+    node.height = extents.height;
+    return;
+  }
+
+  const stackStartY = extents ? extents.minY : cfg.margin + cfg.titleBand;
+  const stepY = nodeBox.height + Math.max(8, Math.round(cfg.rowGap * 0.5));
+  let y = stackStartY;
+
+  for (const node of bloodNodes) {
+    node.x = trackX;
+    node.y = y;
     node.width = cfg.bloodColumnWidth;
     node.height = nodeBox.height;
-    node.y = cfg.margin;
+    y += stepY;
   }
-  stretchBloodColumns(allNodes.filter((n) => !n.layoutHidden));
 }
 
 /**

@@ -67,6 +67,10 @@ export function expandLocalMotifs(nodes, canonical, semantic, displayMode, cfg) 
     const motif = chooseOrganMotif(parentOrgan, visible, semantic);
     motifs[parentOrgan] = motif;
 
+    // A single-box motif means "do not sub-layout this group inside one shell".
+    // Keeping scaffold positions prevents small minimal models from re-clumping.
+    if (motif === ORGAN_MOTIFS.single_box_organ) continue;
+
     const shouldExpand =
       displayMode === "detailed" ||
       visible.some((n) => n.expandability === "forced-expand") ||

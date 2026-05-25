@@ -34,10 +34,19 @@ const SYSTEMIC_RANK = [
 /**
  * @param {object} node
  */
+/** Central plasma pool in lumped/oral PBPK models (no separate venous/arterial compartments). */
+export function isPlasmaHubCompartment(node) {
+  if (node.semanticType === "plasma") return true;
+  if (node.ontologyClass === "PBPKO_00488") return true;
+  const text = norm(`${node.label} ${node.id}`);
+  return text.includes("plasma");
+}
+
 export function centerLayerOf(node) {
   const text = norm(`${node.label} ${node.ontologyLabel} ${node.id}`);
   const id = norm(node.id);
 
+  if (isPlasmaHubCompartment(node)) return "cardio";
   if (node.role === "excretion") return "excretion";
   if (node.role === "liver") return "hepatic";
   if (node.role === "portal_in") return "portal_group";

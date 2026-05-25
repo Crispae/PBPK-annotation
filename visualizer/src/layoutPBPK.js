@@ -10,7 +10,7 @@ import { expandLocalMotifs } from "./expandMotifs.js";
 import { computeBounds, enrichNodeGeometry } from "./geometry.js";
 import { routeEdges } from "./routing/routeEdges.js";
 import { buildSemanticIR, selectRepresentationProfile } from "./representationProfiles.js";
-import { hasBloodPools, isBloodColumn, LAYOUT_MODE } from "./semanticRole.js";
+import { hasSchematicLayout, isBloodColumn, LAYOUT_MODE } from "./semanticRole.js";
 
 /**
  * Hierarchical semantic PBPK layout: parse → classify → normalize → scaffold → expand → route.
@@ -35,13 +35,12 @@ export async function layoutPBPK(graph, config = {}) {
 
   lumpMinimalTissues(canonical.nodes, template);
 
-  const nodes = canonical.nodes.map((node) => ({
-    ...node,
-    width: isBloodColumn(node) ? cfg.bloodColumnWidth : nodeBox.width,
-    height: nodeBox.height,
-  }));
+  for (const node of canonical.nodes) {
+    node.width = isBloodColumn(node) ? cfg.bloodColumnWidth : nodeBox.width;
+    node.height = nodeBox.height;
+  }
 
-  const visibleNodes = nodes.filter((n) => !n.layoutHidden);
+  const visibleNodes = canonical.nodes.filter((n) => !n.layoutHidden);
   applyVolumeScale(visibleNodes, cfg);
   const placement = placeBodyRegions(regions, template, visibleNodes, cfg, policy);
   const tracks = placement.tracks;
@@ -55,7 +54,7 @@ export async function layoutPBPK(graph, config = {}) {
   });
   const bounds = computeBounds(visibleNodes, edges, cfg.margin);
 
-  const layoutMode = hasBloodPools(visibleNodes) ? LAYOUT_MODE.schematic : LAYOUT_MODE.degraded;
+  const layoutMode = hasSchematicLayout(visibleNodes) ? LAYOUT_MODE.schematic : LAYOUT_MODE.degraded;
 
   /** @type {import('./layoutIR.js').LayoutIR} */
   const layoutIR = {

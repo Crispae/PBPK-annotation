@@ -77,7 +77,10 @@ export function resolveImportance(node, semantic) {
   if (role === "venous" || role === "arterial" || role === "lung" || role === "liver") {
     return "major";
   }
-  if (semantic.isMinimalPBPK && role === "tissue") return "lumped";
+  if (semantic.isMinimalPBPK && role === "tissue") {
+    if (node.ontologyClass === "PBPKO_00488" || node.semanticType === "plasma") return "major";
+    return "lumped";
+  }
   if (role === "tissue" && node.ontologyClass === "PBPKO_00557") return "major";
   if (node.ontologyClass === "PBPKO_00453" || node.ontologyClass === "PBPKO_00454") return "major";
   return "minor";
