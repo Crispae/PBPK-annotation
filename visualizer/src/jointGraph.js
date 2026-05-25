@@ -84,7 +84,7 @@ export async function renderJointGraph(container, layoutGraph, viewerOptions = {
     defaultConnectionPoint: { name: "anchor" },
     defaultConnector: {
       name: "straight",
-      args: { cornerType: "cubic", cornerRadius: 6 },
+      args: { cornerType: "point" },
     },
     defaultRouter: null,
     snapLinks: false,
@@ -171,6 +171,12 @@ async function applyLayoutRoutes(graph, layoutGraph, options) {
     const semanticPositions = captureCompartmentPositions(graph);
     const routes = await computeFullGraphElkRoutes(graph, semanticPositions);
     if (applyRoutedEdges(graph, routes) > 0) return;
+    console.warn("Full-graph ELK returned no routes; falling back to PBPK semantic routing.");
+  }
+
+  if (options.elkRouting) {
+    await rerouteSemantic(graph, layoutGraph, options);
+    return;
   }
 
   applyRoutedEdges(

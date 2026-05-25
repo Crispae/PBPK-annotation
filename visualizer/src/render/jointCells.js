@@ -5,6 +5,9 @@ export function edgeKey(edge) {
   return `flow:${edge.from}->${edge.to}`;
 }
 
+/** JointJS convention: tip at (0,0), body to +x; targetMarker gets auto 180° + path tangent. */
+const FLOW_ARROW_MARKER_D = "M 8 -4 0 0 8 4 z";
+
 export function createCompartmentElement(node) {
   const palette = paletteFor(node);
   const isBlood = node.semanticRole === "venous" || node.semanticRole === "arterial";
@@ -91,7 +94,7 @@ export function createFlowLink(edge) {
         strokeLinecap: "butt",
         targetMarker: {
           type: "path",
-          d: "M 0 0 L 8 4 L 0 8 z",
+          d: FLOW_ARROW_MARKER_D,
           fill: colors.edge,
         },
       },
@@ -107,7 +110,7 @@ export function createFlowLink(edge) {
   if (edge.reversible) {
     link.attr("line/sourceMarker", {
       type: "path",
-      d: "M 0 0 L 0 8 L 8 4 z",
+      d: FLOW_ARROW_MARKER_D,
       fill: colors.edge,
     });
   }

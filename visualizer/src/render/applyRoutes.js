@@ -38,10 +38,6 @@ export function applyEdgePointsToLink(link, points, labelPoint, routeSource = "u
   const attrs = {
     vertices: points.slice(1, -1),
     router: null,
-    connector: {
-      name: "straight",
-      args: { cornerType: "cubic", cornerRadius: 6 },
-    },
     source: sourceEnd,
     target: targetEnd,
   };
@@ -56,6 +52,9 @@ export function applyEdgePointsToLink(link, points, labelPoint, routeSource = "u
   link.set("pbpkRoute", points);
   link.set("pbpkRouteSource", routeSource);
   link.set(attrs);
+
+  link.connector("straight", { cornerType: "point" });
+
   link.attr({
     line: {
       connection: true,

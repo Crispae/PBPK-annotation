@@ -235,7 +235,7 @@ function updateModelStats(nodeCount, edgeCount) {
   if (!currentLayout) return;
   let routingLabel = "PBPK orthogonal templates";
   if (viewerOptions.elkRouting) routingLabel = "PBPK templates + ELK (organ links)";
-  if (viewerOptions.fullGraphElk) routingLabel = "Full-graph ELK (experimental)";
+  if (viewerOptions.fullGraphElk) routingLabel = "Full-graph ELK fixed (optional)";
 
   modelStats.classList.remove("hidden");
   modelStats.innerHTML = `
