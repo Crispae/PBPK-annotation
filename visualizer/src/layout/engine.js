@@ -4,13 +4,14 @@ import { classifyModel } from "../semantic/classifyModel.js";
 import { normalizeToCanonicalGraph } from "../semantic/normalizeGraph.js";
 import { assignNodesToRegions } from "../semantic/assignRegions.js";
 import { hasSchematicLayout, isBloodColumn, LAYOUT_MODE } from "../semantic/roles.js";
-import { TEMPLATE_DESCRIPTIONS } from "./templates.js";
+import { templateDescription } from "./templates.js";
 import { applyCollapsePolicy, chooseDisplayMode, lumpMinimalTissues } from "./policy.js";
 import { placeBodyRegions } from "./placement/index.js";
 import { expandLocalMotifs } from "./placement/motifs.js";
 import { computeBounds, enrichNodeGeometry } from "./geometry.js";
 import { routeEdges } from "../routing/routeEdges.js";
 import { buildSemanticIR, resolveRoutingOptions } from "../registry/profiles.js";
+import { scaffoldLayout } from "../registry/pbpkgRegistry.js";
 
 /**
  * Profile selection from backend SHACL assignment (required).
@@ -57,7 +58,13 @@ export async function layoutPBPK(graph, config = {}) {
     edgeCount: graph.edges?.length || 0,
   });
   const template = profile.scaffold;
-  const cfg = { ...baseCfg, ...(profile.layout || {}) };
+  const registryGeometry = pickScaffoldGeometry(scaffoldLayout(template));
+  const cfg = {
+    ...baseCfg,
+    ...registryGeometry,
+    ...(profile.layout || {}),
+    scaffold: template,
+  };
   const routing = resolveRoutingOptions(profile.routing, config.viewerRouting);
 
   const regions = assignNodesToRegions(canonical, template);
@@ -115,7 +122,7 @@ export async function layoutPBPK(graph, config = {}) {
     edges,
     bounds,
     layoutMode,
-    layoutDescription: TEMPLATE_DESCRIPTIONS[template] || "Semantic PBPK layout.",
+    layoutDescription: templateDescription(template),
     template,
     profile: layoutIR.profile,
     displayMode,
@@ -124,6 +131,34 @@ export async function layoutPBPK(graph, config = {}) {
     layoutIR,
     semantic,
   };
+}
+
+/**
+ * Filter the registry scaffold layout entry down to the keys consumed by the
+ * layout engine.  We do not bring `regionOrder` into `cfg` because the
+ * placement code reads it through `regionOrderForTemplate`.
+ * @param {object} layout
+ */
+function pickScaffoldGeometry(layout) {
+  if (!layout) return {};
+  const allowed = [
+    "margin",
+    "titleBand",
+    "bloodColumnWidth",
+    "centerColumnWidth",
+    "columnGap",
+    "rowGap",
+    "intraGap",
+    "totalWidth",
+    "portalSpread",
+    "trackFractions",
+  ];
+  /** @type {Record<string, unknown>} */
+  const out = {};
+  for (const key of allowed) {
+    if (layout[key] !== undefined) out[key] = layout[key];
+  }
+  return out;
 }
 
 /**

@@ -1,0 +1,117 @@
+{
+  "$schema": "https://w3id.org/pbpkg/scaffold-layout.schema.json",
+  "description": "Per-scaffold geometry (track fractions, column widths, gaps, region order) consumed by the layout engine.",
+  "regions": [
+    { "key": "venous_column", "type": "blood_bus", "peripheral": false },
+    { "key": "arterial_column", "type": "blood_bus", "peripheral": false },
+    { "key": "lung_region", "type": "organ_region", "peripheral": false },
+    { "key": "organ_stack", "type": "organ_region", "peripheral": false },
+    { "key": "excretion_region", "type": "elimination_region", "peripheral": false },
+    { "key": "portal_block", "type": "portal_region", "peripheral": false },
+    { "key": "gi_strip", "type": "gi_region", "peripheral": true },
+    { "key": "lymph_loop", "type": "lymph_region", "peripheral": true },
+    { "key": "bile_loop", "type": "bile_region", "peripheral": true }
+  ],
+  "defaults": {
+    "margin": 40,
+    "titleBand": 8,
+    "bloodColumnWidth": 52,
+    "centerColumnWidth": 620,
+    "columnGap": 72,
+    "rowGap": 44,
+    "intraGap": 24,
+    "totalWidth": 1080,
+    "portalSpread": 0.2,
+    "trackFractions": {
+      "venous": 0.1,
+      "lymph": 0.22,
+      "center": 0.5,
+      "arterial": 0.9
+    }
+  },
+  "scaffolds": {
+    "whole_body_classic": {
+      "regionOrder": [
+        "lung_region",
+        "excretion_region",
+        "organ_stack",
+        "portal_block",
+        "venous_column",
+        "arterial_column"
+      ]
+    },
+    "whole_body_with_gi": {
+      "regionOrder": [
+        "lung_region",
+        "excretion_region",
+        "organ_stack",
+        "portal_block",
+        "gi_strip",
+        "venous_column",
+        "arterial_column"
+      ]
+    },
+    "whole_body_with_lymph": {
+      "regionOrder": [
+        "lung_region",
+        "organ_stack",
+        "gi_strip",
+        "portal_block",
+        "lymph_loop",
+        "excretion_region",
+        "venous_column",
+        "arterial_column"
+      ],
+      "trackFractions": {
+        "venous": 0.1,
+        "lymph": 0.22,
+        "center": 0.55,
+        "arterial": 0.9
+      }
+    },
+    "minimal_pbpk": {
+      "regionOrder": [
+        "lung_region",
+        "organ_stack",
+        "excretion_region",
+        "venous_column",
+        "arterial_column"
+      ],
+      "centerColumnWidth": 480,
+      "totalWidth": 880,
+      "rowGap": 36,
+      "intraGap": 20
+    },
+    "organ_focused_pbpk": {
+      "regionOrder": [
+        "lung_region",
+        "excretion_region",
+        "organ_stack",
+        "portal_block",
+        "venous_column",
+        "arterial_column"
+      ]
+    },
+    "pulmonary_pbpk": {
+      "regionOrder": [
+        "lung_region",
+        "gi_strip",
+        "organ_stack",
+        "portal_block",
+        "excretion_region",
+        "venous_column",
+        "arterial_column"
+      ]
+    },
+    "cns_barrier_pbpk": {
+      "regionOrder": [
+        "lung_region",
+        "organ_stack",
+        "portal_block",
+        "excretion_region",
+        "venous_column",
+        "arterial_column"
+      ]
+    }
+  }
+}

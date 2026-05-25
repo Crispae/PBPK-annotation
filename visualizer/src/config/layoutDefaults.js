@@ -1,4 +1,10 @@
-/** Visual layout geometry and edge-routing defaults. */
+/**
+ * Fallback layout geometry used when no per-scaffold override is available
+ * from the PBPKG registry.  The registry (built from `ontology/pbpkg.ttl` and
+ * `config/pbpkg-scaffold-layout.json`) is the primary source for these
+ * numbers via `scaffoldLayout(scaffoldKey)`; the constants below are kept as
+ * a safety net for old caches or unfamiliar scaffolds.
+ */
 
 export const semanticLayout = {
   margin: 40,
@@ -28,6 +34,11 @@ export const edgeRouting = {
   maxPerChannel: 4,
 };
 
+/**
+ * Node box constants drive label-aware dynamic sizing in `measureLabel.js`.
+ * These stay here (not in the registry) because they describe rendering
+ * typography, not diagram structure.
+ */
 export const nodeBox = {
   /** Default / fallback when label measurement is unavailable. */
   width: 160,

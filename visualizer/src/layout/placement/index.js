@@ -5,6 +5,7 @@ import { hasBloodPools } from "../../semantic/roles.js";
 import { layoutCenterRow } from "./centerRows.js";
 import { placeClassicPBPKLayout, placeFallbackLayout } from "./classic.js";
 import { placeMinimalLayout } from "./minimal.js";
+import { getPeripheralRegions, getRegionByKey } from "../../registry/pbpkgRegistry.js";
 
 /**
  * Place nodes according to region assignments and body template.
@@ -38,6 +39,8 @@ export function placeBodyRegions(regions, template, allNodes, cfg, policy = {}) 
 }
 
 /**
+ * Walk every region flagged `peripheral === true` in the registry and lay it
+ * out below the center stack.  The set of strips is no longer hardcoded.
  * @param {Record<string, import('../../semantic/assignRegions.js').LayoutRegion>} regions
  * @param {string} template
  * @param {Array<object>} nodes
@@ -46,7 +49,10 @@ export function placeBodyRegions(regions, template, allNodes, cfg, policy = {}) 
  */
 function placePeripheralRegions(regions, template, nodes, cfg, tracks) {
   const order = regionOrderForTemplate(template);
-  if (!order.includes("gi_strip") && !order.includes("lymph_loop")) return;
+  const peripheralKeys = new Set(getPeripheralRegions().map((r) => r.key));
+
+  const peripheralInOrder = order.filter((key) => peripheralKeys.has(key));
+  if (!peripheralInOrder.length) return;
 
   const centerX = tracks?.centerLeft ?? cfg.margin + cfg.bloodColumnWidth + cfg.columnGap;
   const extents = centerStackExtents(nodes);
@@ -54,13 +60,11 @@ function placePeripheralRegions(regions, template, nodes, cfg, tracks) {
 
   let offsetY = extents.maxY + cfg.rowGap;
 
-  if (regions.gi_strip?.nodes?.length) {
-    layoutPeripheralStrip(regions.gi_strip.nodes, centerX, offsetY, cfg, "gi_strip");
+  for (const regionKey of peripheralInOrder) {
+    const region = regions[regionKey];
+    if (!region?.nodes?.length) continue;
+    layoutPeripheralStrip(region.nodes, centerX, offsetY, cfg, regionKey);
     offsetY += cfg.rowGap + (cfg.compact ? 54 : 64);
-  }
-
-  if (regions.lymph_loop?.nodes?.length) {
-    layoutPeripheralStrip(regions.lymph_loop.nodes, centerX, offsetY, cfg, "lymph_loop");
   }
 }
 
@@ -72,15 +76,25 @@ function placePeripheralRegions(regions, template, nodes, cfg, tracks) {
  * @param {string} regionId
  */
 function layoutPeripheralStrip(stripNodes, startX, y, cfg, regionId) {
+  const descriptor = getRegionByKey(regionId);
+  const layer = pickPeripheralLayer(descriptor, regionId);
   const row = {
     type: stripNodes.length > 1 ? "horizontal" : "single",
     nodes: stripNodes,
-    layer: regionId === "lymph_loop" ? "lymph" : "portal_group",
+    layer,
   };
   layoutCenterRow(row, startX, y, cfg);
   for (const node of stripNodes) {
     node.regionId = regionId;
   }
+}
+
+function pickPeripheralLayer(descriptor, regionId) {
+  const type = descriptor?.type || "";
+  if (type === "lymph_region" || regionId === "lymph_loop") return "lymph";
+  if (type === "bile_region" || regionId === "bile_loop") return "bile";
+  if (type === "gi_region" || regionId === "gi_strip") return "portal_group";
+  return regionId;
 }
 
 /**

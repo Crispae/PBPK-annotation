@@ -157,3 +157,88 @@ pbpkg:CompartmentHasOntologyShape a sh:NodeShape ;
         sh:minCount 1 ;
         sh:message "Compartment should have a PBPKO ontology class for semantic layout." ;
     ] .
+
+# --- Diagram-layout vocabulary integrity (PBPKG-internal shapes) ---
+
+# Every layout role must declare a default band and default region so that
+# the layout engine never has to fall back to keyword heuristics for a
+# mapped compartment.
+pbpkg:LayoutRoleHasDefaultsShape a sh:NodeShape ;
+    sh:targetClass pbpkg:LayoutRole ;
+    sh:severity sh:Warning ;
+    rdfs:label "Layout role default band/region shape"@en ;
+    sh:property [
+        sh:path pbpkg:defaultBand ;
+        sh:minCount 1 ;
+        sh:message "Every pbpkg:LayoutRole should declare a pbpkg:defaultBand." ;
+    ] ;
+    sh:property [
+        sh:path pbpkg:defaultRegion ;
+        sh:minCount 1 ;
+        sh:message "Every pbpkg:LayoutRole should declare a pbpkg:defaultRegion." ;
+    ] .
+
+# Each body scaffold must declare a non-empty region order so the placement
+# code can iterate regions deterministically.
+pbpkg:BodyScaffoldHasRegionOrderShape a sh:NodeShape ;
+    sh:targetClass pbpkg:BodyScaffold ;
+    sh:severity sh:Violation ;
+    rdfs:label "Body scaffold has region order shape"@en ;
+    sh:property [
+        sh:path pbpkg:regionOrder ;
+        sh:minCount 1 ;
+        sh:message "Every pbpkg:BodyScaffold must declare pbpkg:regionOrder." ;
+    ] .
+
+# Each CenterColumnBand instance must have a bandKey, diagramOrder, and
+# rowType – otherwise the registry build cannot place it.
+pbpkg:CenterColumnBandHasKeysShape a sh:NodeShape ;
+    sh:targetClass pbpkg:CenterColumnBand ;
+    sh:severity sh:Violation ;
+    rdfs:label "Center column band metadata shape"@en ;
+    sh:property [
+        sh:path pbpkg:bandKey ;
+        sh:minCount 1 ;
+        sh:message "Center column band requires a pbpkg:bandKey." ;
+    ] ;
+    sh:property [
+        sh:path pbpkg:diagramOrder ;
+        sh:minCount 1 ;
+        sh:message "Center column band requires a pbpkg:diagramOrder." ;
+    ] ;
+    sh:property [
+        sh:path pbpkg:rowType ;
+        sh:minCount 1 ;
+        sh:message "Center column band requires a pbpkg:rowType." ;
+    ] .
+
+# Each LayoutRegion subclass must carry a regionKey so it is addressable
+# from the visualizer/registry.
+pbpkg:LayoutRegionHasKeyShape a sh:NodeShape ;
+    sh:targetClass pbpkg:LayoutRegion ;
+    sh:severity sh:Warning ;
+    rdfs:label "Layout region metadata shape"@en ;
+    sh:property [
+        sh:path pbpkg:regionKey ;
+        sh:minCount 1 ;
+        sh:message "pbpkg:LayoutRegion subclasses should expose a pbpkg:regionKey." ;
+    ] .
+
+# Warning shape: every sbml:Compartment that carries a mapped PBPKO class
+# should resolve to a band.  This surfaces gaps in the SSSOM / CSV mapping
+# (the band column on mappings/pbpko_to_pbpkg-glyphs.csv).
+pbpkg:CompartmentResolvesBandShape a sh:NodeShape ;
+    sh:targetClass sbml:Compartment ;
+    sh:severity sh:Warning ;
+    rdfs:label "Compartment resolves to a band"@en ;
+    sh:sparql [
+        sh:message "Mapped compartment has no center-column band; extend mappings/pbpko_to_pbpkg-glyphs.csv." ;
+        sh:select """
+            PREFIX pbpkg: <https://w3id.org/pbpkg#>
+            PREFIX pbpk: <https://w3id.org/pbpk-rdf/schema#>
+            SELECT $this WHERE {
+                $this pbpk:hasOntologyClass ?cls .
+                FILTER NOT EXISTS { $this pbpkg:resolvedBand ?band }
+            }
+        """ ;
+    ] .

@@ -1,42 +1,31 @@
-import { getLayoutMetrics, nodeBox } from "../../config/layoutDefaults.js";
+import { getLayoutMetrics } from "../../config/layoutDefaults.js";
 import { partitionByCenterLayer } from "../layers.js";
+import { getCenterBands } from "../../registry/pbpkgRegistry.js";
 
 /**
- * @typedef {{ type: 'single', nodes: object[] } | { type: 'horizontal', nodes: object[], layer?: string } | { type: 'hepatic', nodes: object[] }} CenterRow
+ * @typedef {{ type: 'single', nodes: object[], layer?: string }
+ *  | { type: 'horizontal', nodes: object[], layer?: string }
+ *  | { type: 'hepatic', nodes: object[], layer?: string }} CenterRow
  */
 
 /**
- * Build center-column rows in medical-illustration layer order (Y-axis).
+ * Build center-column rows by iterating registry-defined center bands.
+ * Row composition (single | horizontal | hepatic) is taken from each band's
+ * `rowType` annotation.
  * @param {Array<object>} centerNodes
  * @param {{ compact?: boolean }} options
  * @returns {CenterRow[]}
  */
 export function buildCenterRows(centerNodes, options = {}) {
   const buckets = partitionByCenterLayer(centerNodes);
+  const bands = getCenterBands();
+  /** @type {CenterRow[]} */
   const rows = [];
 
-  for (const layer of ["upper", "cardio"]) {
-    for (const n of buckets[layer]) {
-      rows.push({ type: "single", nodes: [n], layer });
-    }
-  }
-
-  if (buckets.portal_group.length) {
-    rows.push({ type: "horizontal", nodes: buckets.portal_group, layer: "portal_group" });
-  }
-
-  for (const n of buckets.hepatic) {
-    rows.push({ type: "hepatic", nodes: [n], layer: "hepatic" });
-  }
-
-  appendSystemicRows(rows, buckets.systemic, options);
-
-  for (const n of buckets.excretion) {
-    rows.push({ type: "single", nodes: [n], layer: "excretion" });
-  }
-
-  for (const n of buckets.other) {
-    rows.push({ type: "single", nodes: [n], layer: "other" });
+  for (const band of bands) {
+    const nodes = buckets[band.key];
+    if (!nodes || !nodes.length) continue;
+    appendRowsForBand(rows, band, nodes, options);
   }
 
   return rows;
@@ -44,25 +33,36 @@ export function buildCenterRows(centerNodes, options = {}) {
 
 /**
  * @param {CenterRow[]} rows
- * @param {object[]} systemic
+ * @param {{ key: string, rowType?: string }} band
+ * @param {object[]} nodes
  * @param {{ compact?: boolean }} options
  */
-function appendSystemicRows(rows, systemic, options) {
-  if (!systemic.length) return;
+function appendRowsForBand(rows, band, nodes, options) {
+  const rowType = band.rowType || "single";
 
-  if (options.compact && systemic.length > 2) {
-    for (let i = 0; i < systemic.length; i += 2) {
-      rows.push({
-        type: "horizontal",
-        nodes: systemic.slice(i, i + 2),
-        layer: "systemic",
-      });
+  if (rowType === "horizontal") {
+    rows.push({ type: "horizontal", nodes, layer: band.key });
+    return;
+  }
+
+  if (rowType === "hepatic") {
+    for (const n of nodes) {
+      rows.push({ type: "hepatic", nodes: [n], layer: band.key });
     }
     return;
   }
 
-  for (const n of systemic) {
-    rows.push({ type: "single", nodes: [n], layer: "systemic" });
+  // rowType === "single" or unknown – place one node per row, with optional
+  // compact-mode pairing for the systemic band (preserves prior behaviour).
+  if (band.key === "systemic" && options.compact && nodes.length > 2) {
+    for (let i = 0; i < nodes.length; i += 2) {
+      rows.push({ type: "horizontal", nodes: nodes.slice(i, i + 2), layer: band.key });
+    }
+    return;
+  }
+
+  for (const n of nodes) {
+    rows.push({ type: "single", nodes: [n], layer: band.key });
   }
 }
 
@@ -98,7 +98,7 @@ function rowDimensions(nodes, organW, organH, innerGap) {
  */
 export function layoutCenterRow(row, startX, y, cfg) {
   const metrics = getLayoutMetrics(cfg);
-  const { organW, organH, centerW, innerGap } = metrics;
+  const { organW, organH, centerW } = metrics;
 
   if (row.type === "hepatic") {
     const node = row.nodes[0];

@@ -7,8 +7,8 @@
 
 <https://w3id.org/pbpkg> a owl:Ontology ;
     dcterms:title "PBPK Graphical Ontology (PBPKG)"@en ;
-    dcterms:description "Ontology for PBPK flowsheet diagramming: layout roles, scaffolds, route types, and visual primitives. Companion to PBPKO."@en ;
-    owl:versionInfo "0.1.0" ;
+    dcterms:description "Ontology for PBPK flowsheet diagramming: layout roles, scaffolds, route types, center-column bands, layout regions, per-scaffold geometry, and visual primitives. Companion to PBPKO."@en ;
+    owl:versionInfo "0.2.0" ;
     rdfs:seeAlso <http://purl.obolibrary.org/obo/pbpko.owl> .
 
 # --- Top-level ---
@@ -37,6 +37,11 @@ pbpkg:LayoutRegion a owl:Class ;
     rdfs:label "layout region"@en ;
     rdfs:comment "Named region within a body scaffold (organ stack, portal block, etc.)."@en .
 
+pbpkg:CenterColumnBand a owl:Class ;
+    rdfs:subClassOf pbpkg:DiagramElement ;
+    rdfs:label "center column band"@en ;
+    rdfs:comment "Horizontal Y-axis band within the center organ column (top -> bottom: upper, cardio, portal group, hepatic, systemic, excretion, other)."@en .
+
 pbpkg:CirculationTrack a owl:Class ;
     rdfs:subClassOf pbpkg:DiagramElement ;
     rdfs:label "circulation track"@en ;
@@ -51,42 +56,56 @@ pbpkg:LayoutRole a owl:Class ;
 pbpkg:VenousBloodRole a owl:Class ;
     rdfs:subClassOf pbpkg:LayoutRole ;
     rdfs:label "venous blood role"@en ;
-    pbpkg:roleKey "venous" .
+    pbpkg:roleKey "venous" ;
+    pbpkg:defaultRegion "venous_column" .
 
 pbpkg:ArterialBloodRole a owl:Class ;
     rdfs:subClassOf pbpkg:LayoutRole ;
     rdfs:label "arterial blood role"@en ;
-    pbpkg:roleKey "arterial" .
+    pbpkg:roleKey "arterial" ;
+    pbpkg:defaultRegion "arterial_column" .
 
 pbpkg:LungRole a owl:Class ;
     rdfs:subClassOf pbpkg:LayoutRole ;
     rdfs:label "lung role"@en ;
-    pbpkg:roleKey "lung" .
+    pbpkg:roleKey "lung" ;
+    pbpkg:defaultBand "cardio" ;
+    pbpkg:defaultRegion "lung_region" .
 
 pbpkg:LiverRole a owl:Class ;
     rdfs:subClassOf pbpkg:LayoutRole ;
     rdfs:label "liver role"@en ;
-    pbpkg:roleKey "liver" .
+    pbpkg:roleKey "liver" ;
+    pbpkg:defaultBand "hepatic" ;
+    pbpkg:defaultRegion "portal_block" .
 
 pbpkg:PortalOrganRole a owl:Class ;
     rdfs:subClassOf pbpkg:LayoutRole ;
     rdfs:label "portal organ role"@en ;
-    pbpkg:roleKey "portal_in" .
+    pbpkg:roleKey "portal_in" ;
+    pbpkg:defaultBand "portal_group" ;
+    pbpkg:defaultRegion "portal_block" .
 
 pbpkg:EliminationRole a owl:Class ;
     rdfs:subClassOf pbpkg:LayoutRole ;
     rdfs:label "elimination role"@en ;
-    pbpkg:roleKey "excretion" .
+    pbpkg:roleKey "excretion" ;
+    pbpkg:defaultBand "excretion" ;
+    pbpkg:defaultRegion "excretion_region" .
 
 pbpkg:TissueRole a owl:Class ;
     rdfs:subClassOf pbpkg:LayoutRole ;
     rdfs:label "tissue role"@en ;
-    pbpkg:roleKey "tissue" .
+    pbpkg:roleKey "tissue" ;
+    pbpkg:defaultBand "systemic" ;
+    pbpkg:defaultRegion "organ_stack" .
 
 pbpkg:OtherRole a owl:Class ;
     rdfs:subClassOf pbpkg:LayoutRole ;
     rdfs:label "other role"@en ;
-    pbpkg:roleKey "other" .
+    pbpkg:roleKey "other" ;
+    pbpkg:defaultBand "other" ;
+    pbpkg:defaultRegion "organ_stack" .
 
 # --- Body scaffolds ---
 
@@ -97,37 +116,161 @@ pbpkg:BodyScaffold a owl:Class ;
 pbpkg:WholeBodyClassicScaffold a owl:Class ;
     rdfs:subClassOf pbpkg:BodyScaffold ;
     rdfs:label "whole-body classic scaffold"@en ;
-    pbpkg:scaffoldKey "whole_body_classic" .
+    pbpkg:scaffoldKey "whole_body_classic" ;
+    pbpkg:scaffoldDescription "Classic whole-body scaffold: venous | organs | arterial with lung closure." ;
+    pbpkg:regionOrder "lung_region,excretion_region,organ_stack,portal_block,venous_column,arterial_column" .
 
 pbpkg:WholeBodyWithGIScaffold a owl:Class ;
     rdfs:subClassOf pbpkg:BodyScaffold ;
     rdfs:label "whole-body with GI scaffold"@en ;
-    pbpkg:scaffoldKey "whole_body_with_gi" .
+    pbpkg:scaffoldKey "whole_body_with_gi" ;
+    pbpkg:scaffoldDescription "Whole-body with GI absorption strip and portal/liver first-pass block." ;
+    pbpkg:regionOrder "lung_region,excretion_region,organ_stack,portal_block,gi_strip,venous_column,arterial_column" .
 
 pbpkg:WholeBodyWithLymphScaffold a owl:Class ;
     rdfs:subClassOf pbpkg:BodyScaffold ;
     rdfs:label "whole-body with lymph scaffold"@en ;
-    pbpkg:scaffoldKey "whole_body_with_lymph" .
+    pbpkg:scaffoldKey "whole_body_with_lymph" ;
+    pbpkg:scaffoldDescription "Whole-body with lymphatic return lanes for biologic/macromolecule models." ;
+    pbpkg:regionOrder "lung_region,organ_stack,gi_strip,portal_block,lymph_loop,excretion_region,venous_column,arterial_column" .
 
 pbpkg:MinimalPBPKScaffold a owl:Class ;
     rdfs:subClassOf pbpkg:BodyScaffold ;
     rdfs:label "minimal PBPK scaffold"@en ;
-    pbpkg:scaffoldKey "minimal_pbpk" .
+    pbpkg:scaffoldKey "minimal_pbpk" ;
+    pbpkg:scaffoldDescription "Compact lumped-tissue scaffold for minimal PBPK models." ;
+    pbpkg:regionOrder "lung_region,organ_stack,excretion_region,venous_column,arterial_column" .
 
 pbpkg:OrganFocusedScaffold a owl:Class ;
     rdfs:subClassOf pbpkg:BodyScaffold ;
     rdfs:label "organ-focused scaffold"@en ;
-    pbpkg:scaffoldKey "organ_focused_pbpk" .
+    pbpkg:scaffoldKey "organ_focused_pbpk" ;
+    pbpkg:scaffoldDescription "Organ-focused layout emphasizing a single physiological subsystem." ;
+    pbpkg:regionOrder "lung_region,excretion_region,organ_stack,portal_block,venous_column,arterial_column" .
 
 pbpkg:PulmonaryScaffold a owl:Class ;
     rdfs:subClassOf pbpkg:BodyScaffold ;
     rdfs:label "pulmonary scaffold"@en ;
-    pbpkg:scaffoldKey "pulmonary_pbpk" .
+    pbpkg:scaffoldKey "pulmonary_pbpk" ;
+    pbpkg:scaffoldDescription "Pulmonary delivery scaffold with expanded airway/alveolar region." ;
+    pbpkg:regionOrder "lung_region,gi_strip,organ_stack,portal_block,excretion_region,venous_column,arterial_column" .
 
 pbpkg:CNSBarrierScaffold a owl:Class ;
     rdfs:subClassOf pbpkg:BodyScaffold ;
     rdfs:label "CNS barrier scaffold"@en ;
-    pbpkg:scaffoldKey "cns_barrier_pbpk" .
+    pbpkg:scaffoldKey "cns_barrier_pbpk" ;
+    pbpkg:scaffoldDescription "CNS/barrier scaffold with layered brain subcompartments." ;
+    pbpkg:regionOrder "lung_region,organ_stack,portal_block,excretion_region,venous_column,arterial_column" .
+
+# --- Center column bands (Y-axis order within the center organ stack) ---
+
+pbpkg:UpperBand a pbpkg:CenterColumnBand ;
+    rdfs:label "upper band"@en ;
+    rdfs:comment "Cranial / above-cardiac compartments (brain, BBB, placenta, CNS)."@en ;
+    pbpkg:bandKey "upper" ;
+    pbpkg:diagramOrder 1 ;
+    pbpkg:rowType "single" .
+
+pbpkg:CardioBand a pbpkg:CenterColumnBand ;
+    rdfs:label "cardio band"@en ;
+    rdfs:comment "Cardio-pulmonary band (lung, heart, plasma hub)."@en ;
+    pbpkg:bandKey "cardio" ;
+    pbpkg:diagramOrder 2 ;
+    pbpkg:rowType "single" .
+
+pbpkg:PortalGroupBand a pbpkg:CenterColumnBand ;
+    rdfs:label "portal group band"@en ;
+    rdfs:comment "Horizontal portal organ band (spleen | gut | pancreas)."@en ;
+    pbpkg:bandKey "portal_group" ;
+    pbpkg:diagramOrder 3 ;
+    pbpkg:rowType "horizontal" .
+
+pbpkg:HepaticBand a pbpkg:CenterColumnBand ;
+    rdfs:label "hepatic band"@en ;
+    rdfs:comment "Liver and hepatic subcompartments."@en ;
+    pbpkg:bandKey "hepatic" ;
+    pbpkg:diagramOrder 4 ;
+    pbpkg:rowType "hepatic" .
+
+pbpkg:SystemicBand a pbpkg:CenterColumnBand ;
+    rdfs:label "systemic band"@en ;
+    rdfs:comment "Peripheral systemic tissues (kidney, muscle, fat, skin, bone, ...)."@en ;
+    pbpkg:bandKey "systemic" ;
+    pbpkg:diagramOrder 5 ;
+    pbpkg:rowType "single" .
+
+pbpkg:ExcretionBand a pbpkg:CenterColumnBand ;
+    rdfs:label "excretion band"@en ;
+    rdfs:comment "Elimination sinks (urine, feces, bile reservoir)."@en ;
+    pbpkg:bandKey "excretion" ;
+    pbpkg:diagramOrder 6 ;
+    pbpkg:rowType "single" .
+
+pbpkg:OtherBand a pbpkg:CenterColumnBand ;
+    rdfs:label "other band"@en ;
+    rdfs:comment "Fallback band for compartments that do not match a known band."@en ;
+    pbpkg:bandKey "other" ;
+    pbpkg:diagramOrder 7 ;
+    pbpkg:rowType "single" .
+
+# --- Layout region subclasses (named region slots within a scaffold) ---
+
+pbpkg:VenousColumnRegion a owl:Class ;
+    rdfs:subClassOf pbpkg:LayoutRegion ;
+    rdfs:label "venous column region"@en ;
+    pbpkg:regionKey "venous_column" ;
+    pbpkg:regionType "blood_bus" .
+
+pbpkg:ArterialColumnRegion a owl:Class ;
+    rdfs:subClassOf pbpkg:LayoutRegion ;
+    rdfs:label "arterial column region"@en ;
+    pbpkg:regionKey "arterial_column" ;
+    pbpkg:regionType "blood_bus" .
+
+pbpkg:LungRegion a owl:Class ;
+    rdfs:subClassOf pbpkg:LayoutRegion ;
+    rdfs:label "lung region"@en ;
+    pbpkg:regionKey "lung_region" ;
+    pbpkg:regionType "organ_region" .
+
+pbpkg:OrganStackRegion a owl:Class ;
+    rdfs:subClassOf pbpkg:LayoutRegion ;
+    rdfs:label "organ stack region"@en ;
+    pbpkg:regionKey "organ_stack" ;
+    pbpkg:regionType "organ_region" .
+
+pbpkg:ExcretionRegion a owl:Class ;
+    rdfs:subClassOf pbpkg:LayoutRegion ;
+    rdfs:label "excretion region"@en ;
+    pbpkg:regionKey "excretion_region" ;
+    pbpkg:regionType "elimination_region" .
+
+pbpkg:PortalBlockRegion a owl:Class ;
+    rdfs:subClassOf pbpkg:LayoutRegion ;
+    rdfs:label "portal block region"@en ;
+    pbpkg:regionKey "portal_block" ;
+    pbpkg:regionType "portal_region" .
+
+pbpkg:GIStripRegion a owl:Class ;
+    rdfs:subClassOf pbpkg:LayoutRegion ;
+    rdfs:label "GI strip region"@en ;
+    pbpkg:regionKey "gi_strip" ;
+    pbpkg:regionType "gi_region" ;
+    pbpkg:isPeripheralRegion true .
+
+pbpkg:LymphLoopRegion a owl:Class ;
+    rdfs:subClassOf pbpkg:LayoutRegion ;
+    rdfs:label "lymph loop region"@en ;
+    pbpkg:regionKey "lymph_loop" ;
+    pbpkg:regionType "lymph_region" ;
+    pbpkg:isPeripheralRegion true .
+
+pbpkg:BileLoopRegion a owl:Class ;
+    rdfs:subClassOf pbpkg:LayoutRegion ;
+    rdfs:label "bile loop region"@en ;
+    pbpkg:regionKey "bile_loop" ;
+    pbpkg:regionType "bile_region" ;
+    pbpkg:isPeripheralRegion true .
 
 # --- Flow route types ---
 
@@ -229,6 +372,82 @@ pbpkg:routeKey a owl:AnnotationProperty ;
 
 pbpkg:glyphKey a owl:AnnotationProperty ;
     rdfs:label "glyph key"@en .
+
+pbpkg:bandKey a owl:AnnotationProperty ;
+    rdfs:label "center column band key"@en ;
+    rdfs:comment "Short key for a CenterColumnBand instance consumed by the visualizer."@en .
+
+pbpkg:regionKey a owl:AnnotationProperty ;
+    rdfs:label "layout region key"@en ;
+    rdfs:comment "Short key for a LayoutRegion subclass consumed by the visualizer."@en .
+
+pbpkg:regionType a owl:AnnotationProperty ;
+    rdfs:label "layout region type"@en ;
+    rdfs:comment "High-level region grouping (blood_bus, organ_region, portal_region, gi_region, lymph_region, bile_region, elimination_region)."@en .
+
+pbpkg:diagramOrder a owl:AnnotationProperty ;
+    rdfs:label "diagram order"@en ;
+    rdfs:comment "Top-to-bottom (or visual) order index used by the layout engine."@en .
+
+pbpkg:rowType a owl:AnnotationProperty ;
+    rdfs:label "row type"@en ;
+    rdfs:comment "Center-row placement template: single | horizontal | hepatic."@en .
+
+pbpkg:defaultBand a owl:AnnotationProperty ;
+    rdfs:label "default center column band"@en ;
+    rdfs:comment "Band key assigned to a compartment when only the layout role is known."@en .
+
+pbpkg:defaultRegion a owl:AnnotationProperty ;
+    rdfs:label "default layout region"@en ;
+    rdfs:comment "Region key assigned to a compartment when only the layout role is known."@en .
+
+pbpkg:isPeripheralRegion a owl:AnnotationProperty ;
+    rdfs:label "is peripheral region"@en ;
+    rdfs:comment "True when the region is placed in a peripheral strip outside the main center column."@en .
+
+pbpkg:regionOrder a owl:AnnotationProperty ;
+    rdfs:label "region order"@en ;
+    rdfs:comment "Comma-separated list of region keys giving the placement order for a body scaffold."@en .
+
+pbpkg:scaffoldDescription a owl:AnnotationProperty ;
+    rdfs:label "scaffold description"@en .
+
+pbpkg:trackFractionVenous a owl:AnnotationProperty ;
+    rdfs:label "venous track fraction"@en ;
+    rdfs:comment "Venous column center as a fraction of the canvas width."@en .
+
+pbpkg:trackFractionArterial a owl:AnnotationProperty ;
+    rdfs:label "arterial track fraction"@en .
+
+pbpkg:trackFractionCenter a owl:AnnotationProperty ;
+    rdfs:label "center track fraction"@en .
+
+pbpkg:trackFractionLymph a owl:AnnotationProperty ;
+    rdfs:label "lymph track fraction"@en .
+
+pbpkg:scaffoldTotalWidth a owl:AnnotationProperty ;
+    rdfs:label "scaffold total width"@en .
+
+pbpkg:scaffoldCenterColumnWidth a owl:AnnotationProperty ;
+    rdfs:label "scaffold center column width"@en .
+
+pbpkg:scaffoldColumnGap a owl:AnnotationProperty ;
+    rdfs:label "scaffold column gap"@en .
+
+pbpkg:scaffoldRowGap a owl:AnnotationProperty ;
+    rdfs:label "scaffold row gap"@en .
+
+pbpkg:scaffoldIntraGap a owl:AnnotationProperty ;
+    rdfs:label "scaffold intra-row gap"@en .
+
+pbpkg:scaffoldBloodColumnWidth a owl:AnnotationProperty ;
+    rdfs:label "scaffold blood column width"@en .
+
+pbpkg:scaffoldMargin a owl:AnnotationProperty ;
+    rdfs:label "scaffold margin"@en .
+
+pbpkg:scaffoldPortalSpread a owl:AnnotationProperty ;
+    rdfs:label "scaffold portal spread"@en .
 
 # --- Node categories (styling) ---
 

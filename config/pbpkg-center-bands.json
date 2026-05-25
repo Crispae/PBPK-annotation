@@ -1,0 +1,105 @@
+{
+  "$schema": "https://w3id.org/pbpkg/center-bands.schema.json",
+  "description": "Center-column band metadata complementing CenterColumnBand instances in pbpkg.ttl. Order is canonical top-to-bottom for the center organ stack.",
+  "bands": [
+    {
+      "key": "upper",
+      "order": 1,
+      "rowType": "single",
+      "peripheral": false,
+      "label": "Upper",
+      "comment": "Cranial / above-cardiac compartments (brain, BBB, placenta, CNS)."
+    },
+    {
+      "key": "cardio",
+      "order": 2,
+      "rowType": "single",
+      "peripheral": false,
+      "label": "Cardio-pulmonary",
+      "comment": "Cardio-pulmonary band (lung, heart, plasma hub)."
+    },
+    {
+      "key": "portal_group",
+      "order": 3,
+      "rowType": "horizontal",
+      "peripheral": false,
+      "label": "Portal organs",
+      "comment": "Horizontal portal organ band (spleen | gut | pancreas)."
+    },
+    {
+      "key": "hepatic",
+      "order": 4,
+      "rowType": "hepatic",
+      "peripheral": false,
+      "label": "Hepatic",
+      "comment": "Liver and hepatic subcompartments."
+    },
+    {
+      "key": "systemic",
+      "order": 5,
+      "rowType": "single",
+      "peripheral": false,
+      "label": "Systemic tissues",
+      "comment": "Peripheral systemic tissues (kidney, muscle, fat, skin, bone, ...)."
+    },
+    {
+      "key": "excretion",
+      "order": 6,
+      "rowType": "single",
+      "peripheral": false,
+      "label": "Excretion",
+      "comment": "Elimination sinks (urine, feces, bile reservoir)."
+    },
+    {
+      "key": "other",
+      "order": 7,
+      "rowType": "single",
+      "peripheral": true,
+      "label": "Other",
+      "comment": "Fallback band for compartments that do not match a known band."
+    }
+  ],
+  "roleToBand": {
+    "lung": "cardio",
+    "liver": "hepatic",
+    "portal_in": "portal_group",
+    "excretion": "excretion",
+    "tissue": "systemic",
+    "other": "other"
+  },
+  "keywordFallback": [
+    {
+      "band": "upper",
+      "terms": ["brain", "bbb", "blood-brain", "placenta", "csf", "cns"]
+    },
+    {
+      "band": "cardio",
+      "terms": ["heart", "cardiac", "myocard", "lung", "alveolar", "air"]
+    },
+    {
+      "band": "hepatic",
+      "terms": ["liver", "hepat"]
+    },
+    {
+      "band": "portal_group",
+      "terms": ["spleen", "splenic", "gut", "stomach", "intestin", "colon", "cecum", "mesenteric", "pancreas"]
+    },
+    {
+      "band": "excretion",
+      "terms": ["urine", "feces", "stool", "bile"]
+    }
+  ],
+  "portalOrganRank": [
+    ["spleen", "splenic"],
+    ["gut", "stomach", "intestin", "colon", "cecum", "mesenteric"],
+    ["pancreas"]
+  ],
+  "systemicRank": [
+    ["kidney", "renal"],
+    ["rich", "heart", "cardiac", "brain", "liver"],
+    ["muscle", "bone", "marrow"],
+    ["poor", "slow"],
+    ["fat", "adipose"],
+    ["skin", "dermis", "corneum"]
+  ]
+}

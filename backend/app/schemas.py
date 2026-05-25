@@ -24,6 +24,14 @@ class LayoutAssignment(BaseModel):
     matchedBy: list[str] = Field(default_factory=list)
     priority: int = 999
     source: str = "shacl"
+    # Ontology-driven diagramming snapshot (echoed from the registry so the
+    # visualizer can verify the backend and frontend agree on layout vocab).
+    centerBands: list[dict[str, Any]] = Field(default_factory=list)
+    regions: list[dict[str, Any]] = Field(default_factory=list)
+    regionOrder: list[str] = Field(default_factory=list)
+    scaffoldLayout: dict[str, Any] = Field(default_factory=dict)
+    roleToBand: dict[str, str] = Field(default_factory=dict)
+    roleToRegion: dict[str, str] = Field(default_factory=dict)
 
 
 class ValidationMessage(BaseModel):

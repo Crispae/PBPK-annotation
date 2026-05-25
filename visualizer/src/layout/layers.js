@@ -1,118 +1,196 @@
+/**
+ * Center-column band assignment driven by the PBPKG registry.
+ *
+ * Resolution order for a node's band:
+ *   1. PBPKO-class mapping (registry.pbpkoBand[node.ontologyClass]).
+ *   2. Layout role default (registry.roleToBand[node.role]).
+ *   3. Keyword heuristics from registry.bandFallback (last-resort safety net).
+ *
+ * Each node receives a `bandSource` marker so the UI can flag "keyword"
+ * fallbacks and we can audit gaps in the SSSOM / CSV mapping.
+ */
+
 import { norm, byStableLabel } from "./geometry.js";
 import { isPlasmaHubCompartment } from "../semantic/roles.js";
+import {
+  getCenterBands,
+  getCenterBandOrder,
+  bandForOntologyClass,
+  bandRankForOntologyClass,
+  roleToBand,
+  getBandFallback,
+} from "../registry/pbpkgRegistry.js";
 
-/**
- * PBPK center-column functional layers (top → bottom), aligned with standard schematics.
- */
-export const CENTER_LAYER_ORDER = [
-  "upper",
-  "cardio",
-  "portal_group",
-  "hepatic",
-  "systemic",
-  "excretion",
-  "other",
-];
+const KEYWORD_FALLBACK_BAND = "other";
 
-const PORTAL_ORGAN_RANK = [
-  ["spleen", "splenic"],
-  ["gut", "stomach", "intestin", "colon", "cecum", "mesenteric"],
-  ["pancreas"],
-];
-
-const SYSTEMIC_RANK = [
-  ["kidney", "renal"],
-  ["rich", "heart", "cardiac", "brain", "liver"],
-  ["muscle", "bone", "marrow"],
-  ["poor", "slow"],
-  ["fat", "adipose"],
-  ["skin", "dermis", "corneum"],
-];
-
-export function centerLayerOf(node) {
-  const text = norm(`${node.label} ${node.ontologyLabel} ${node.id}`);
-  const id = norm(node.id);
-
-  if (isPlasmaHubCompartment(node)) return "cardio";
-  if (node.role === "excretion") return "excretion";
-  if (node.role === "liver") return "hepatic";
-  if (node.role === "portal_in") return "portal_group";
-  if (node.role === "lung") return "cardio";
-  if (matchesTerms(text, id, ["brain", "bbb", "blood-brain", "placenta", "csf", "cns"])) {
-    return "upper";
-  }
-  if (matchesTerms(text, id, ["heart", "cardiac", "myocard"])) return "cardio";
-  if (node.role === "tissue") return "systemic";
-  return "other";
+/** Default ordered list of band keys (top -> bottom). */
+function bandOrder() {
+  const order = getCenterBandOrder();
+  return order.length ? order : [KEYWORD_FALLBACK_BAND];
 }
 
+/** Registry-defined band descriptors keyed by `key`. */
+function bandIndex() {
+  const out = Object.create(null);
+  for (const band of getCenterBands()) out[band.key] = band;
+  if (!(KEYWORD_FALLBACK_BAND in out)) {
+    out[KEYWORD_FALLBACK_BAND] = { key: KEYWORD_FALLBACK_BAND, rowType: "single", order: 999 };
+  }
+  return out;
+}
+
+/**
+ * Determine the center band for a node and record the resolution source.
+ * @param {object} node
+ */
+export function centerLayerOf(node) {
+  const { key, source } = resolveBand(node);
+  node.bandSource = source;
+  node.bandKey = key;
+  return key;
+}
+
+/**
+ * @param {object} node
+ * @returns {{ key: string, source: 'ontology'|'role'|'keyword'|'fallback' }}
+ */
+function resolveBand(node) {
+  const known = new Set(getCenterBandOrder());
+
+  if (isPlasmaHubCompartment(node) && known.has("cardio")) {
+    return { key: "cardio", source: "role" };
+  }
+
+  const fromOntology = bandForOntologyClass(node.ontologyClass);
+  if (fromOntology && known.has(fromOntology)) {
+    return { key: fromOntology, source: "ontology" };
+  }
+
+  const fromRole = roleToBand(node.role);
+  if (fromRole && known.has(fromRole)) {
+    return { key: fromRole, source: "role" };
+  }
+
+  const keyword = keywordFallback(node, known);
+  if (keyword) return { key: keyword, source: "keyword" };
+
+  return { key: KEYWORD_FALLBACK_BAND, source: "fallback" };
+}
+
+/**
+ * Last-resort keyword matcher; only consulted when no ontology / role mapping
+ * resolves the node. Terms come from registry.bandFallback.
+ */
+function keywordFallback(node, known) {
+  const { keywordFallback } = getBandFallback();
+  if (!keywordFallback?.length) return null;
+
+  const text = norm(`${node.label || ""} ${node.ontologyLabel || ""} ${node.id || ""}`);
+  const id = norm(node.id || "");
+
+  for (const entry of keywordFallback) {
+    if (!entry?.band || !known.has(entry.band)) continue;
+    const terms = entry.terms || [];
+    if (terms.some((t) => text.includes(t) || id.includes(t))) {
+      return entry.band;
+    }
+  }
+  return null;
+}
+
+/**
+ * Partition center-column nodes into ordered band buckets.
+ * @param {Array<object>} centerNodes
+ * @returns {Record<string, object[]>}
+ */
 export function partitionByCenterLayer(centerNodes) {
+  const order = bandOrder();
   /** @type {Record<string, object[]>} */
-  const buckets = Object.fromEntries(CENTER_LAYER_ORDER.map((k) => [k, []]));
+  const buckets = Object.fromEntries(order.map((k) => [k, []]));
+  if (!(KEYWORD_FALLBACK_BAND in buckets)) buckets[KEYWORD_FALLBACK_BAND] = [];
 
   for (const node of centerNodes) {
     const layer = centerLayerOf(node);
+    if (!buckets[layer]) buckets[layer] = [];
     buckets[layer].push(node);
   }
 
-  buckets.upper.sort(byStableLabel);
-  buckets.cardio.sort(compareCardio);
-  buckets.portal_group.sort(comparePortalOrgan);
-  buckets.hepatic.sort(byStableLabel);
-  buckets.systemic.sort(compareSystemicTissue);
-  buckets.excretion.sort(byStableLabel);
-  buckets.other.sort(byStableLabel);
+  for (const key of Object.keys(buckets)) {
+    buckets[key].sort(makeBandComparator(key));
+  }
 
   return buckets;
 }
 
+/**
+ * @param {object} a
+ * @param {object} b
+ */
 export function compareByCenterLayer(a, b) {
+  const order = bandOrder();
   const la = centerLayerOf(a);
   const lb = centerLayerOf(b);
-  const diff = CENTER_LAYER_ORDER.indexOf(la) - CENTER_LAYER_ORDER.indexOf(lb);
-  if (diff !== 0) return diff;
-  if (la === "portal_group") return comparePortalOrgan(a, b);
-  if (la === "systemic") return compareSystemicTissue(a, b);
-  return byStableLabel(a, b);
+  const ia = order.indexOf(la);
+  const ib = order.indexOf(lb);
+  if (ia !== ib) return ia - ib;
+  return makeBandComparator(la)(a, b);
 }
 
-function compareCardio(a, b) {
-  const lung = (n) => n.role === "lung" || /lung|alveolar|air/i.test(`${n.label} ${n.id}`);
-  if (lung(a) && !lung(b)) return -1;
-  if (!lung(a) && lung(b)) return 1;
-  return byStableLabel(a, b);
+/**
+ * Within-band ordering: PBPKO rank first, then per-band keyword rank, then label.
+ * @param {string} bandKey
+ */
+function makeBandComparator(bandKey) {
+  const bands = bandIndex();
+  const band = bands[bandKey];
+  const rowType = band?.rowType ?? "single";
+  const fallback = getBandFallback();
+
+  return (a, b) => {
+    const ra = ontologyRank(a);
+    const rb = ontologyRank(b);
+    if (ra != null && rb != null && ra !== rb) return ra - rb;
+    if (ra != null && rb == null) return -1;
+    if (ra == null && rb != null) return 1;
+
+    if (bandKey === "cardio") {
+      const lungA = isLungNode(a);
+      const lungB = isLungNode(b);
+      if (lungA && !lungB) return -1;
+      if (!lungA && lungB) return 1;
+    }
+
+    if (bandKey === "portal_group" && fallback.portalOrganRank?.length) {
+      const pa = keywordRank(a, fallback.portalOrganRank);
+      const pb = keywordRank(b, fallback.portalOrganRank);
+      if (pa !== pb) return pa - pb;
+    }
+
+    if (bandKey === "systemic" && fallback.systemicRank?.length) {
+      const sa = keywordRank(a, fallback.systemicRank);
+      const sb = keywordRank(b, fallback.systemicRank);
+      if (sa !== sb) return sa - sb;
+    }
+
+    return byStableLabel(a, b);
+  };
 }
 
-function comparePortalOrgan(a, b) {
-  const ra = portalRank(a);
-  const rb = portalRank(b);
-  if (ra !== rb) return ra - rb;
-  return byStableLabel(a, b);
+function ontologyRank(node) {
+  return bandRankForOntologyClass(node.ontologyClass);
 }
 
-function portalRank(node) {
-  const text = norm(`${node.label} ${node.id}`);
-  for (let i = 0; i < PORTAL_ORGAN_RANK.length; i += 1) {
-    if (PORTAL_ORGAN_RANK[i].some((t) => text.includes(t))) return i;
+function isLungNode(node) {
+  if (node.role === "lung") return true;
+  const text = norm(`${node.label || ""} ${node.id || ""}`);
+  return /lung|alveolar|air/i.test(text);
+}
+
+function keywordRank(node, table) {
+  const text = norm(`${node.label || ""} ${node.ontologyLabel || ""} ${node.id || ""}`);
+  for (let i = 0; i < table.length; i += 1) {
+    const terms = table[i] || [];
+    if (terms.some((t) => text.includes(t))) return i;
   }
-  return PORTAL_ORGAN_RANK.length;
-}
-
-function compareSystemicTissue(a, b) {
-  const ra = systemicRank(a);
-  const rb = systemicRank(b);
-  if (ra !== rb) return ra - rb;
-  return byStableLabel(a, b);
-}
-
-function systemicRank(node) {
-  const text = norm(`${node.label} ${node.ontologyLabel} ${node.id}`);
-  for (let i = 0; i < SYSTEMIC_RANK.length; i += 1) {
-    if (SYSTEMIC_RANK[i].some((t) => text.includes(t))) return i;
-  }
-  return SYSTEMIC_RANK.length;
-}
-
-function matchesTerms(text, id, terms) {
-  return terms.some((t) => text.includes(t) || id.includes(t));
+  return table.length;
 }

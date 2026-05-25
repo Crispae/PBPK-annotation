@@ -3,8 +3,15 @@ from __future__ import annotations
 from rdflib import Graph, URIRef
 from rdflib.namespace import RDF, SH
 
-from .paths import PROFILES_PATH, SHAPES_PATH
-from .registry import load_profiles
+from .paths import PROFILES_PATH, REGISTRY_PATH, SHAPES_PATH
+from .registry import (
+    center_bands,
+    load_profiles,
+    load_registry,
+    region_descriptors,
+    region_order_for_scaffold,
+    scaffold_layout,
+)
 from .schemas import LayoutAssignment, LayoutOptions, ProfileCandidate, RoutingOptions, SemanticFeatures
 
 
@@ -95,30 +102,47 @@ def find_profile_candidates(data_graph: Graph, model_iri: URIRef) -> list[Profil
     return candidates
 
 
+def _layout_snapshot(scaffold_key: str) -> dict:
+    """Echo the diagram-layout vocabulary from the registry."""
+    registry = load_registry(REGISTRY_PATH)
+    return {
+        "centerBands": center_bands(registry),
+        "regions": region_descriptors(registry),
+        "regionOrder": region_order_for_scaffold(registry, scaffold_key),
+        "scaffoldLayout": scaffold_layout(registry, scaffold_key),
+        "roleToBand": dict(registry.get("roleToBand", {})),
+        "roleToRegion": dict(registry.get("roleToRegion", {})),
+    }
+
+
 def assign_layout_profile(data_graph: Graph, model_iri: URIRef, features: SemanticFeatures) -> LayoutAssignment:
     candidates = find_profile_candidates(data_graph, model_iri)
     if not candidates:
         fallback = _profile_config("generic_fallback")
+        scaffold = fallback.get("scaffold", "whole_body_classic")
         return LayoutAssignment(
             profileId=fallback["id"],
-            scaffold=fallback.get("scaffold", "whole_body_classic"),
+            scaffold=scaffold,
             description=fallback.get("description", ""),
             layout=LayoutOptions(**(fallback.get("layout") or {})),
             routing=RoutingOptions(**(fallback.get("routing") or {})),
             matchedBy=[],
             priority=999,
             source="fallback",
+            **_layout_snapshot(scaffold),
         )
 
     chosen = candidates[0]
     profile = _profile_config(chosen.profileId)
+    scaffold = profile.get("scaffold", chosen.scaffold)
     return LayoutAssignment(
         profileId=chosen.profileId,
-        scaffold=profile.get("scaffold", chosen.scaffold),
+        scaffold=scaffold,
         description=profile.get("description", ""),
         layout=LayoutOptions(**(profile.get("layout") or {})),
         routing=RoutingOptions(**(profile.get("routing") or {})),
         matchedBy=[candidate.shapeIri.rsplit("#", 1)[-1] for candidate in candidates],
         priority=chosen.priority,
         source="shacl",
+        **_layout_snapshot(scaffold),
     )

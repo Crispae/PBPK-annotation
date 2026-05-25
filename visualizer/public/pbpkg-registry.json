@@ -1,5 +1,5 @@
 {
-  "version": "0.3.0",
+  "version": "0.4.0",
   "ontology": "https://w3id.org/pbpkg",
   "roles": {
     "PBPKO_00561": "venous",
@@ -145,6 +145,114 @@
   },
   "focusOrgans": {
     "PBPKO_00466": "brain"
+  },
+  "pbpkoBand": {
+    "PBPKO_00448": "cardio",
+    "PBPKO_00559": "cardio",
+    "PBPKO_00558": "hepatic",
+    "PBPKO_00488": "cardio",
+    "PBPKO_00634": "cardio",
+    "PBPKO_00478": "portal_group",
+    "PBPKO_00477": "portal_group",
+    "PBPKO_00472": "portal_group",
+    "PBPKO_00471": "portal_group",
+    "PBPKO_00481": "portal_group",
+    "PBPKO_00482": "portal_group",
+    "PBPKO_00474": "portal_group",
+    "PBPKO_00463": "portal_group",
+    "PBPKO_00467": "portal_group",
+    "PBPKO_00566": "portal_group",
+    "PBPKO_00553": "portal_group",
+    "PBPKO_00556": "excretion",
+    "PBPKO_00555": "excretion",
+    "PBPKO_00402": "excretion",
+    "PBPKO_00557": "systemic",
+    "PBPKO_00453": "systemic",
+    "PBPKO_00454": "systemic",
+    "PBPKO_00450": "systemic",
+    "PBPKO_00466": "upper",
+    "PBPKO_00460": "systemic",
+    "PBPKO_00470": "systemic",
+    "PBPKO_00475": "systemic",
+    "PBPKO_00493": "systemic",
+    "PBPKO_00484": "systemic",
+    "PBPKO_00479": "systemic",
+    "PBPKO_00492": "portal_group",
+    "PBPKO_00486": "portal_group",
+    "PBPKO_00465": "systemic"
+  },
+  "pbpkoBandRank": {
+    "PBPKO_00448": 0,
+    "PBPKO_00559": 0,
+    "PBPKO_00558": 0,
+    "PBPKO_00488": 5,
+    "PBPKO_00634": 6,
+    "PBPKO_00478": 1,
+    "PBPKO_00477": 1,
+    "PBPKO_00472": 1,
+    "PBPKO_00471": 1,
+    "PBPKO_00481": 1,
+    "PBPKO_00482": 1,
+    "PBPKO_00474": 1,
+    "PBPKO_00463": 1,
+    "PBPKO_00467": 1,
+    "PBPKO_00566": 1,
+    "PBPKO_00553": 1,
+    "PBPKO_00556": 0,
+    "PBPKO_00555": 1,
+    "PBPKO_00402": 2,
+    "PBPKO_00557": 0,
+    "PBPKO_00453": 1,
+    "PBPKO_00454": 3,
+    "PBPKO_00450": 9,
+    "PBPKO_00466": 0,
+    "PBPKO_00460": 4,
+    "PBPKO_00470": 5,
+    "PBPKO_00475": 5,
+    "PBPKO_00493": 5,
+    "PBPKO_00484": 2,
+    "PBPKO_00479": 9,
+    "PBPKO_00492": 0,
+    "PBPKO_00486": 2,
+    "PBPKO_00465": 2
+  },
+  "pbpkoRegion": {
+    "PBPKO_00448": "lung_region",
+    "PBPKO_00559": "lung_region",
+    "PBPKO_00552": "arterial_column",
+    "PBPKO_00561": "venous_column",
+    "PBPKO_00464": "arterial_column",
+    "PBPKO_00558": "portal_block",
+    "PBPKO_00488": "organ_stack",
+    "PBPKO_00634": "organ_stack",
+    "PBPKO_00478": "gi_strip",
+    "PBPKO_00477": "portal_block",
+    "PBPKO_00472": "portal_block",
+    "PBPKO_00471": "portal_block",
+    "PBPKO_00481": "portal_block",
+    "PBPKO_00482": "portal_block",
+    "PBPKO_00474": "portal_block",
+    "PBPKO_00463": "portal_block",
+    "PBPKO_00467": "portal_block",
+    "PBPKO_00566": "portal_block",
+    "PBPKO_00553": "portal_block",
+    "PBPKO_00556": "excretion_region",
+    "PBPKO_00555": "excretion_region",
+    "PBPKO_00402": "excretion_region",
+    "PBPKO_00557": "organ_stack",
+    "PBPKO_00453": "organ_stack",
+    "PBPKO_00454": "organ_stack",
+    "PBPKO_00450": "organ_stack",
+    "PBPKO_00466": "organ_stack",
+    "PBPKO_00460": "organ_stack",
+    "PBPKO_00470": "organ_stack",
+    "PBPKO_00475": "organ_stack",
+    "PBPKO_00493": "organ_stack",
+    "PBPKO_00484": "organ_stack",
+    "PBPKO_00479": "organ_stack",
+    "PBPKO_00492": "portal_block",
+    "PBPKO_00486": "portal_block",
+    "PBPKO_00465": "organ_stack"
   },
   "roleIris": {
     "venous": "https://w3id.org/pbpkg#VenousBloodRole",
@@ -460,5 +568,450 @@
         "fullGraphElk": false
       }
     }
-  ]
+  ],
+  "centerBands": [
+    {
+      "key": "upper",
+      "order": 1,
+      "rowType": "single",
+      "peripheral": false,
+      "iri": "https://w3id.org/pbpkg#UpperBand",
+      "label": "Upper",
+      "comment": "Cranial / above-cardiac compartments (brain, BBB, placenta, CNS)."
+    },
+    {
+      "key": "cardio",
+      "order": 2,
+      "rowType": "single",
+      "peripheral": false,
+      "iri": "https://w3id.org/pbpkg#CardioBand",
+      "label": "Cardio-pulmonary",
+      "comment": "Cardio-pulmonary band (lung, heart, plasma hub)."
+    },
+    {
+      "key": "portal_group",
+      "order": 3,
+      "rowType": "horizontal",
+      "peripheral": false,
+      "iri": "https://w3id.org/pbpkg#PortalGroupBand",
+      "label": "Portal organs",
+      "comment": "Horizontal portal organ band (spleen | gut | pancreas)."
+    },
+    {
+      "key": "hepatic",
+      "order": 4,
+      "rowType": "hepatic",
+      "peripheral": false,
+      "iri": "https://w3id.org/pbpkg#HepaticBand",
+      "label": "Hepatic",
+      "comment": "Liver and hepatic subcompartments."
+    },
+    {
+      "key": "systemic",
+      "order": 5,
+      "rowType": "single",
+      "peripheral": false,
+      "iri": "https://w3id.org/pbpkg#SystemicBand",
+      "label": "Systemic tissues",
+      "comment": "Peripheral systemic tissues (kidney, muscle, fat, skin, bone, ...)."
+    },
+    {
+      "key": "excretion",
+      "order": 6,
+      "rowType": "single",
+      "peripheral": false,
+      "iri": "https://w3id.org/pbpkg#ExcretionBand",
+      "label": "Excretion",
+      "comment": "Elimination sinks (urine, feces, bile reservoir)."
+    },
+    {
+      "key": "other",
+      "order": 7,
+      "rowType": "single",
+      "peripheral": true,
+      "iri": "https://w3id.org/pbpkg#OtherBand",
+      "label": "Other",
+      "comment": "Fallback band for compartments that do not match a known band."
+    }
+  ],
+  "roleToBand": {
+    "lung": "cardio",
+    "liver": "hepatic",
+    "portal_in": "portal_group",
+    "excretion": "excretion",
+    "tissue": "systemic",
+    "other": "other"
+  },
+  "roleToRegion": {
+    "venous": "venous_column",
+    "arterial": "arterial_column",
+    "lung": "lung_region",
+    "liver": "portal_block",
+    "portal_in": "portal_block",
+    "excretion": "excretion_region",
+    "tissue": "organ_stack",
+    "other": "organ_stack"
+  },
+  "regions": [
+    {
+      "key": "venous_column",
+      "type": "blood_bus",
+      "peripheral": false,
+      "iri": "https://w3id.org/pbpkg#VenousColumnRegion"
+    },
+    {
+      "key": "arterial_column",
+      "type": "blood_bus",
+      "peripheral": false,
+      "iri": "https://w3id.org/pbpkg#ArterialColumnRegion"
+    },
+    {
+      "key": "lung_region",
+      "type": "organ_region",
+      "peripheral": false,
+      "iri": "https://w3id.org/pbpkg#LungRegion"
+    },
+    {
+      "key": "organ_stack",
+      "type": "organ_region",
+      "peripheral": false,
+      "iri": "https://w3id.org/pbpkg#OrganStackRegion"
+    },
+    {
+      "key": "excretion_region",
+      "type": "elimination_region",
+      "peripheral": false,
+      "iri": "https://w3id.org/pbpkg#ExcretionRegion"
+    },
+    {
+      "key": "portal_block",
+      "type": "portal_region",
+      "peripheral": false,
+      "iri": "https://w3id.org/pbpkg#PortalBlockRegion"
+    },
+    {
+      "key": "gi_strip",
+      "type": "gi_region",
+      "peripheral": true,
+      "iri": "https://w3id.org/pbpkg#GIStripRegion"
+    },
+    {
+      "key": "lymph_loop",
+      "type": "lymph_region",
+      "peripheral": true,
+      "iri": "https://w3id.org/pbpkg#LymphLoopRegion"
+    },
+    {
+      "key": "bile_loop",
+      "type": "bile_region",
+      "peripheral": true,
+      "iri": "https://w3id.org/pbpkg#BileLoopRegion"
+    }
+  ],
+  "scaffoldLayout": {
+    "defaults": {
+      "margin": 40,
+      "titleBand": 8,
+      "bloodColumnWidth": 52,
+      "centerColumnWidth": 620,
+      "columnGap": 72,
+      "rowGap": 44,
+      "intraGap": 24,
+      "totalWidth": 1080,
+      "portalSpread": 0.2,
+      "trackFractions": {
+        "venous": 0.1,
+        "lymph": 0.22,
+        "center": 0.5,
+        "arterial": 0.9
+      }
+    },
+    "scaffolds": {
+      "minimal_pbpk": {
+        "margin": 40,
+        "titleBand": 8,
+        "bloodColumnWidth": 52,
+        "centerColumnWidth": 480,
+        "columnGap": 72,
+        "rowGap": 36,
+        "intraGap": 20,
+        "totalWidth": 880,
+        "portalSpread": 0.2,
+        "trackFractions": {
+          "venous": 0.1,
+          "lymph": 0.22,
+          "center": 0.5,
+          "arterial": 0.9
+        },
+        "regionOrder": [
+          "lung_region",
+          "organ_stack",
+          "excretion_region",
+          "venous_column",
+          "arterial_column"
+        ]
+      },
+      "whole_body_with_gi": {
+        "margin": 40,
+        "titleBand": 8,
+        "bloodColumnWidth": 52,
+        "centerColumnWidth": 620,
+        "columnGap": 72,
+        "rowGap": 44,
+        "intraGap": 24,
+        "totalWidth": 1080,
+        "portalSpread": 0.2,
+        "trackFractions": {
+          "venous": 0.1,
+          "lymph": 0.22,
+          "center": 0.5,
+          "arterial": 0.9
+        },
+        "regionOrder": [
+          "lung_region",
+          "excretion_region",
+          "organ_stack",
+          "portal_block",
+          "gi_strip",
+          "venous_column",
+          "arterial_column"
+        ]
+      },
+      "organ_focused_pbpk": {
+        "margin": 40,
+        "titleBand": 8,
+        "bloodColumnWidth": 52,
+        "centerColumnWidth": 620,
+        "columnGap": 72,
+        "rowGap": 44,
+        "intraGap": 24,
+        "totalWidth": 1080,
+        "portalSpread": 0.2,
+        "trackFractions": {
+          "venous": 0.1,
+          "lymph": 0.22,
+          "center": 0.5,
+          "arterial": 0.9
+        },
+        "regionOrder": [
+          "lung_region",
+          "excretion_region",
+          "organ_stack",
+          "portal_block",
+          "venous_column",
+          "arterial_column"
+        ]
+      },
+      "whole_body_classic": {
+        "margin": 40,
+        "titleBand": 8,
+        "bloodColumnWidth": 52,
+        "centerColumnWidth": 620,
+        "columnGap": 72,
+        "rowGap": 44,
+        "intraGap": 24,
+        "totalWidth": 1080,
+        "portalSpread": 0.2,
+        "trackFractions": {
+          "venous": 0.1,
+          "lymph": 0.22,
+          "center": 0.5,
+          "arterial": 0.9
+        },
+        "regionOrder": [
+          "lung_region",
+          "excretion_region",
+          "organ_stack",
+          "portal_block",
+          "venous_column",
+          "arterial_column"
+        ]
+      },
+      "cns_barrier_pbpk": {
+        "margin": 40,
+        "titleBand": 8,
+        "bloodColumnWidth": 52,
+        "centerColumnWidth": 620,
+        "columnGap": 72,
+        "rowGap": 44,
+        "intraGap": 24,
+        "totalWidth": 1080,
+        "portalSpread": 0.2,
+        "trackFractions": {
+          "venous": 0.1,
+          "lymph": 0.22,
+          "center": 0.5,
+          "arterial": 0.9
+        },
+        "regionOrder": [
+          "lung_region",
+          "organ_stack",
+          "portal_block",
+          "excretion_region",
+          "venous_column",
+          "arterial_column"
+        ]
+      },
+      "whole_body_with_lymph": {
+        "margin": 40,
+        "titleBand": 8,
+        "bloodColumnWidth": 52,
+        "centerColumnWidth": 620,
+        "columnGap": 72,
+        "rowGap": 44,
+        "intraGap": 24,
+        "totalWidth": 1080,
+        "portalSpread": 0.2,
+        "trackFractions": {
+          "venous": 0.1,
+          "lymph": 0.22,
+          "center": 0.55,
+          "arterial": 0.9
+        },
+        "regionOrder": [
+          "lung_region",
+          "organ_stack",
+          "gi_strip",
+          "portal_block",
+          "lymph_loop",
+          "excretion_region",
+          "venous_column",
+          "arterial_column"
+        ]
+      },
+      "pulmonary_pbpk": {
+        "margin": 40,
+        "titleBand": 8,
+        "bloodColumnWidth": 52,
+        "centerColumnWidth": 620,
+        "columnGap": 72,
+        "rowGap": 44,
+        "intraGap": 24,
+        "totalWidth": 1080,
+        "portalSpread": 0.2,
+        "trackFractions": {
+          "venous": 0.1,
+          "lymph": 0.22,
+          "center": 0.5,
+          "arterial": 0.9
+        },
+        "regionOrder": [
+          "lung_region",
+          "gi_strip",
+          "organ_stack",
+          "portal_block",
+          "excretion_region",
+          "venous_column",
+          "arterial_column"
+        ]
+      }
+    }
+  },
+  "bandFallback": {
+    "keywordFallback": [
+      {
+        "band": "upper",
+        "terms": [
+          "brain",
+          "bbb",
+          "blood-brain",
+          "placenta",
+          "csf",
+          "cns"
+        ]
+      },
+      {
+        "band": "cardio",
+        "terms": [
+          "heart",
+          "cardiac",
+          "myocard",
+          "lung",
+          "alveolar",
+          "air"
+        ]
+      },
+      {
+        "band": "hepatic",
+        "terms": [
+          "liver",
+          "hepat"
+        ]
+      },
+      {
+        "band": "portal_group",
+        "terms": [
+          "spleen",
+          "splenic",
+          "gut",
+          "stomach",
+          "intestin",
+          "colon",
+          "cecum",
+          "mesenteric",
+          "pancreas"
+        ]
+      },
+      {
+        "band": "excretion",
+        "terms": [
+          "urine",
+          "feces",
+          "stool",
+          "bile"
+        ]
+      }
+    ],
+    "portalOrganRank": [
+      [
+        "spleen",
+        "splenic"
+      ],
+      [
+        "gut",
+        "stomach",
+        "intestin",
+        "colon",
+        "cecum",
+        "mesenteric"
+      ],
+      [
+        "pancreas"
+      ]
+    ],
+    "systemicRank": [
+      [
+        "kidney",
+        "renal"
+      ],
+      [
+        "rich",
+        "heart",
+        "cardiac",
+        "brain",
+        "liver"
+      ],
+      [
+        "muscle",
+        "bone",
+        "marrow"
+      ],
+      [
+        "poor",
+        "slow"
+      ],
+      [
+        "fat",
+        "adipose"
+      ],
+      [
+        "skin",
+        "dermis",
+        "corneum"
+      ]
+    ]
+  },
+  "_diagnostics": {
+    "bandCoverageWarnings": []
+  }
 }
