@@ -75,7 +75,9 @@ export function applyEdgePointsToLink(link, points, labelPoint, routeSource = "u
  * @param {{x:number,y:number}} endPoint
  */
 export function getLinkEnd(endElement, endPoint) {
-  const delta = endElement.getRelativePointFromAbsolute(endPoint);
+  const bbox = endElement.getBBox();
+  const clamped = clampPointToBBoxEdge(endPoint, bbox);
+  const delta = endElement.getRelativePointFromAbsolute(clamped);
   return {
     id: endElement.id,
     anchor: {
@@ -88,6 +90,64 @@ export function getLinkEnd(endElement, endPoint) {
     },
     connectionPoint: { name: "anchor" },
   };
+}
+
+/**
+ * @param {{x:number,y:number}} point
+ * @param {{x:number,y:number,width:number,height:number}} bbox
+ */
+function clampPointToBBoxEdge(point, bbox) {
+  const cx = bbox.x + bbox.width / 2;
+  const cy = bbox.y + bbox.height / 2;
+  const dx = point.x - cx;
+  const dy = point.y - cy;
+  if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) {
+    return { x: cx, y: bbox.y + bbox.height };
+  }
+
+  const scaleX = dx !== 0 ? (bbox.width / 2) / Math.abs(dx) : Infinity;
+  const scaleY = dy !== 0 ? (bbox.height / 2) / Math.abs(dy) : Infinity;
+  const scale = Math.min(scaleX, scaleY);
+  return { x: cx + dx * scale, y: cy + dy * scale };
+}
+
+/**
+ * While a compartment is dragged, drop fixed route vertices and use boundary
+ * anchors so incident links stay visually attached to the moving box.
+ * @param {import('@joint/core').dia.Graph} graph
+ * @param {string} elementId
+ */
+export function stretchConnectedLinks(graph, elementId) {
+  const element = graph.getCell(elementId);
+  if (!element?.isElement()) return;
+
+  for (const link of graph.getConnectedLinks(element)) {
+    const source = link.getSourceElement();
+    const target = link.getTargetElement();
+    if (!source || !target) continue;
+
+    link.set({
+      vertices: [],
+      router: null,
+      source: {
+        id: source.id,
+        anchor: { name: "center" },
+        connectionPoint: { name: "boundary", args: { stroke: true } },
+      },
+      target: {
+        id: target.id,
+        anchor: { name: "center" },
+        connectionPoint: { name: "boundary", args: { stroke: true } },
+      },
+    });
+    link.connector("straight", { cornerType: "point" });
+    link.attr({
+      line: { connection: true },
+      wrapper: { connection: true },
+    });
+    link.removeAttr("line/d");
+    link.removeAttr("wrapper/d");
+  }
 }
 
 /**
@@ -104,6 +164,24 @@ export function captureCompartmentPositions(graph) {
     out[el.id] = { x: p.x, y: p.y, width: s.width, height: s.height };
   });
   return out;
+}
+
+/**
+ * Keep layoutGraph node geometry aligned with live Joint element positions.
+ * @param {import('@joint/core').dia.Graph} graph
+ * @param {{ nodes: Array<{ id: string, x?: number, y?: number, width?: number, height?: number }> }} layoutGraph
+ */
+export function syncLayoutNodePositions(graph, layoutGraph) {
+  for (const node of layoutGraph.nodes) {
+    const el = graph.getCell(node.id);
+    if (!el?.isElement()) continue;
+    const p = el.position();
+    const s = el.size();
+    node.x = p.x;
+    node.y = p.y;
+    node.width = s.width;
+    node.height = s.height;
+  }
 }
 
 /**

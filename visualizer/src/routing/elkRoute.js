@@ -1,7 +1,7 @@
 import ELK from "elkjs/lib/elk.bundled.js";
 import { classifyRoute } from "./classifyRoute.js";
 import { labelPointOnPath, simplifyPath } from "../layout/geometry.js";
-import { routeAllEdgesOrthogonal } from "./orthogonalRoutes.js";
+import { avoidNodeObstacles, routeAllEdgesOrthogonal } from "./orthogonalRoutes.js";
 import {
   isPortalVertical,
   isVerticallyStacked,
@@ -34,6 +34,7 @@ const SEMANTIC_ROUTE_TYPES = new Set([
 export async function routeAllEdgesElk(nodesById, edges, _cfg = {}) {
   const semantic = routeAllEdgesOrthogonal(nodesById, edges, _cfg);
   const semanticByKey = new Map(semantic.map((e) => [`${e.from}→${e.to}`, e]));
+  const allNodes = Object.values(nodesById).filter(hasGeometry);
 
   const out = [];
   for (const edge of edges) {
@@ -58,7 +59,7 @@ export async function routeAllEdgesElk(nodesById, edges, _cfg = {}) {
     try {
       const points = await routePairWithElk(from, to);
       const snapped = snapPathEndpoints(points, from, to);
-      const simplified = simplifyPath(snapped);
+      const simplified = avoidNodeObstacles(simplifyPath(snapped), from, to, allNodes);
       out.push({
         ...edge,
         routeType,
@@ -72,6 +73,17 @@ export async function routeAllEdgesElk(nodesById, edges, _cfg = {}) {
   }
 
   return out;
+}
+
+/** @param {unknown} node */
+function hasGeometry(node) {
+  return (
+    node &&
+    Number.isFinite(node.x) &&
+    Number.isFinite(node.y) &&
+    Number.isFinite(node.width) &&
+    Number.isFinite(node.height)
+  );
 }
 
 /**

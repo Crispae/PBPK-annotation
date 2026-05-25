@@ -83,12 +83,31 @@ export function setupPanZoom(paper, graph, container, callbacks) {
 
 /**
  * @param {import('@joint/core').dia.Paper} paper
+ * @param {import('@joint/core').dia.Graph} graph
  * @param {object} layoutGraph
  * @param {HTMLElement} mountEl
- * @param {() => void} scheduleReroute
+ * @param {{ onDragMove?: (elementId: string) => void, onDragEnd?: () => void }} callbacks
  */
-export function wirePaperEvents(paper, layoutGraph, mountEl, scheduleReroute) {
+export function wirePaperEvents(paper, graph, layoutGraph, mountEl, callbacks) {
   const nodesById = Object.fromEntries(layoutGraph.nodes.map((n) => [n.id, n]));
+  /** @type {string | null} */
+  let activeDragId = null;
+  let dragMoved = false;
+
+  paper.on("element:pointerdown", (view) => {
+    const id = String(view.model.id);
+    if (id.startsWith("__")) return;
+    activeDragId = id;
+    dragMoved = false;
+  });
+
+  graph.on("change:position", (element) => {
+    const id = String(element.id);
+    if (id.startsWith("__")) return;
+    if (activeDragId === id) dragMoved = true;
+    if (!activeDragId || activeDragId !== id) return;
+    callbacks.onDragMove?.(id);
+  });
 
   paper.on("element:mouseenter", (view) => {
     const id = view.model.id;
@@ -110,12 +129,17 @@ export function wirePaperEvents(paper, layoutGraph, mountEl, scheduleReroute) {
     );
   });
 
-  paper.on("element:pointerup", () => {
-    scheduleReroute();
+  paper.on("element:pointerup", (view) => {
+    const id = String(view.model.id);
+    if (id.startsWith("__")) return;
+    const moved = dragMoved && activeDragId === id;
+    activeDragId = null;
+    dragMoved = false;
+    if (moved) callbacks.onDragEnd?.(id);
   });
 
   paper.on("link:pointerup", () => {
-    scheduleReroute();
+    callbacks.onLinkAdjust?.();
   });
 }
 

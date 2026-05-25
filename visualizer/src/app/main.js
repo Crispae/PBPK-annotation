@@ -16,6 +16,7 @@ import { unmappedCompartmentIds } from "../semantic/roles.js";
 import { downloadDiagramTtl } from "../io/serializeDiagram.js";
 import { loadViewerOptions, saveViewerOptions } from "../config/viewerOptions.js";
 import { resolveRoutingOptions } from "../registry/profiles.js";
+import { fetchLayoutAssignment, toLayoutAssignmentOverride } from "../io/layoutAssignmentApi.js";
 
 const ttlInput = document.getElementById("ttl-input");
 const exportSvgBtn = document.getElementById("export-svg");
@@ -142,6 +143,11 @@ zoomInBtn?.addEventListener("click", () => paperZoom?.zoomIn());
 zoomOutBtn?.addEventListener("click", () => paperZoom?.zoomOut());
 zoomFitBtn?.addEventListener("click", () => paperZoom?.zoomFit());
 
+/** @type {import('../io/layoutAssignmentApi.js').LayoutAssignmentResponse | null} */
+let lastLayoutAssignment = null;
+/** @type {ReturnType<typeof toLayoutAssignmentOverride>} */
+let lastLayoutAssignmentOverride = null;
+
 /**
  * @param {string} text
  * @param {string} sourceName
@@ -154,7 +160,14 @@ async function loadTtlText(text, sourceName) {
       showError("No sbml:Compartment nodes found in this TTL file.");
       return;
     }
-    await render(graph.model, graph.nodes, graph.edges, sourceName);
+
+    const response = await fetchLayoutAssignment(text);
+    const layoutAssignment = toLayoutAssignmentOverride(response.assignment);
+    lastLayoutAssignment = response;
+    lastLayoutAssignmentOverride = layoutAssignment;
+    console.info("SHACL layout assignment:", response.assignment.profileId, response.assignment.scaffold);
+
+    await render(graph.model, graph.nodes, graph.edges, sourceName, layoutAssignment);
   } catch (error) {
     showError(error instanceof Error ? error.message : String(error));
   }
@@ -165,14 +178,18 @@ async function loadTtlText(text, sourceName) {
  * @param {Array<object>} nodes
  * @param {Array<object>} edges
  * @param {string} [sourceName]
+ * @param {ReturnType<typeof toLayoutAssignmentOverride>} layoutAssignment
  */
-async function render(model, nodes, edges, sourceName = "") {
+async function render(model, nodes, edges, sourceName = "", layoutAssignment) {
+  if (!layoutAssignment) {
+    throw new Error("Cannot render without backend layout assignment.");
+  }
   lastGraph = { model, nodes, edges, sourceName };
   disposeJointGraph();
 
   currentLayout = await createLayout(
     { model, nodes, edges },
-    { viewerRouting: viewerOptions }
+    { viewerRouting: viewerOptions, layoutAssignment }
   );
 
   placeholder.classList.add("hidden");
@@ -219,9 +236,9 @@ async function render(model, nodes, edges, sourceName = "") {
 }
 
 async function reloadView() {
-  if (!lastGraph) return;
+  if (!lastGraph || !lastLayoutAssignmentOverride) return;
   const { model, nodes, edges, sourceName } = lastGraph;
-  await render(model, nodes, edges, sourceName);
+  await render(model, nodes, edges, sourceName, lastLayoutAssignmentOverride);
 }
 
 function syncViewerControlsToDom() {
@@ -257,7 +274,8 @@ function updateModelStats(nodeCount, edgeCount) {
   const profileConfidence = formatPercent(currentLayout.profile?.confidence);
   const profileMatchedBy = currentLayout.profile?.matchedBy?.length
     ? currentLayout.profile.matchedBy.join(", ")
-    : "fallback";
+    : "—";
+  const profileSource = currentLayout.profile?.source || "shacl";
 
   modelStats.classList.remove("hidden");
   modelStats.innerHTML = `
@@ -270,6 +288,7 @@ function updateModelStats(nodeCount, edgeCount) {
     <dt>Template</dt><dd>${currentLayout.template || "—"}</dd>
     <dt>Detail</dt><dd>${currentLayout.displayMode || "—"}</dd>
     <dt>Profile</dt><dd>${profileId}</dd>
+    <dt>Profile source</dt><dd>${profileSource}</dd>
     <dt>Profile confidence</dt><dd>${profileConfidence}</dd>
     <dt>Profile matched by</dt><dd>${profileMatchedBy}</dd>
   `;
@@ -289,6 +308,8 @@ function formatPercent(value) {
 function showError(message) {
   disposeJointGraph();
   lastGraph = null;
+  lastLayoutAssignment = null;
+  lastLayoutAssignmentOverride = null;
   currentLayout = null;
   placeholder.classList.remove("hidden");
   placeholder.textContent = `Error: ${message}`;

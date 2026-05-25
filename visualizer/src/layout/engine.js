@@ -9,19 +9,48 @@ import { placeBodyRegions } from "./placement/index.js";
 import { expandLocalMotifs } from "./placement/motifs.js";
 import { computeBounds, enrichNodeGeometry } from "./geometry.js";
 import { routeEdges } from "../routing/routeEdges.js";
-import { buildSemanticIR, selectRepresentationProfile, resolveRoutingOptions } from "../registry/profiles.js";
+import { buildSemanticIR, resolveRoutingOptions } from "../registry/profiles.js";
+
+/**
+ * Profile selection from backend SHACL assignment (required).
+ * @param {object} layoutAssignment
+ * @param {{ semantic: object }} profileInput
+ */
+function resolveProfile(layoutAssignment, profileInput) {
+  if (!layoutAssignment?.profileId || !layoutAssignment?.scaffold) {
+    throw new Error(
+      "Layout assignment is required from the SHACL backend (profileId and scaffold missing)."
+    );
+  }
+  return {
+    id: layoutAssignment.profileId,
+    description: layoutAssignment.description || "Assigned by SHACL backend.",
+    scaffold: layoutAssignment.scaffold,
+    layout: layoutAssignment.layout || {},
+    routing: layoutAssignment.routing || {},
+    confidence: layoutAssignment.confidence ?? 0.9,
+    matchedBy: layoutAssignment.matchedBy || [],
+    features: profileInput.semantic,
+    source: layoutAssignment.source || "shacl",
+  };
+}
 
 /**
  * Hierarchical semantic PBPK layout: parse → classify → normalize → scaffold → expand → route.
  * @param {{ nodes: Array<object>, edges: Array<object>, model?: object }} graph
- * @param {object} [config]
+ * @param {object} config
+ * @param {object} config.layoutAssignment - Required backend SHACL assignment (profileId, scaffold, layout, routing).
  */
 export async function layoutPBPK(graph, config = {}) {
+  if (!config.layoutAssignment) {
+    throw new Error("layoutPBPK requires config.layoutAssignment from the SHACL layout API.");
+  }
+
   const baseCfg = { ...defaultCfg, ...config };
 
   const semantic = classifyModel(graph);
   const canonical = normalizeToCanonicalGraph(graph, semantic);
-  const profile = selectRepresentationProfile({
+  const profile = resolveProfile(config.layoutAssignment, {
     semantic,
     canonicalNodes: canonical.nodes,
     edgeCount: graph.edges?.length || 0,
@@ -65,6 +94,7 @@ export async function layoutPBPK(graph, config = {}) {
       confidence: profile.confidence,
       matchedBy: profile.matchedBy,
       description: profile.description,
+      source: profile.source,
     },
     displayMode,
     regions: summarizeRegions(regions),

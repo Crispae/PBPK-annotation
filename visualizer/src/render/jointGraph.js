@@ -1,5 +1,10 @@
 import { dia, shapes } from "@joint/core";
-import { applyRoutedEdges, captureCompartmentPositions } from "./applyRoutes.js";
+import {
+  applyRoutedEdges,
+  captureCompartmentPositions,
+  stretchConnectedLinks,
+  syncLayoutNodePositions,
+} from "./applyRoutes.js";
 import { createCompartmentElement, createFlowLink, drawTrackBands } from "./jointCells.js";
 import {
   applyHighlight,
@@ -132,7 +137,22 @@ export async function renderJointGraph(container, layoutGraph, viewerOptions = {
     zoomLevel: paper.scale().sx,
   };
 
-  wirePaperEvents(paper, layoutGraph, container, scheduleReroute);
+  wirePaperEvents(paper, graph, layoutGraph, container, {
+    onDragMove: (elementId) => {
+      stretchConnectedLinks(graph, elementId);
+      refreshLinkViews(paper, graph);
+    },
+    onDragEnd: (elementId) => {
+      queueDragReroute(elementId);
+    },
+    onLinkAdjust: () => {
+      if (activeView?.options.autoReroute) {
+        queueDragReroute(null);
+      } else {
+        refreshLinkViews(paper, graph);
+      }
+    },
+  });
   const zoomLevel = setupPanZoom(paper, graph, container, {
     fitPaperToContainer: () => fitPaperToContainer(paper, graph),
     setZoomLevel: (nextZoom) => {
@@ -153,6 +173,7 @@ export async function renderJointGraph(container, layoutGraph, viewerOptions = {
 export async function rerouteActiveGraph() {
   if (!activeView) return;
   const { graph, layoutGraph, options, paper } = activeView;
+  syncLayoutNodePositions(graph, layoutGraph);
   if (options.fullGraphElk) {
     await applyLayoutRoutes(graph, layoutGraph, options);
   } else {
@@ -194,9 +215,48 @@ async function applyLayoutRoutes(graph, layoutGraph, options) {
 async function rerouteSemantic(graph, layoutGraph, options) {
   const nodesById = buildNodesByIdFromGraph(graph, layoutGraph.nodes);
   const canonicalEdges = canonicalEdgesFromLayout(layoutGraph);
-  const routes = await routeEdges(nodesById, canonicalEdges, { useElk: options.elkRouting });
-  applyRoutedEdges(graph, routes);
+  const useElk = options.elkRouting ?? layoutGraph.routing?.elkRouting ?? false;
+  const routes = await routeEdges(nodesById, canonicalEdges, { useElk });
+  const applied = applyRoutedEdges(graph, routes);
+  if (applied === 0 && routes.some((route) => route.points?.length >= 2)) {
+    console.warn("Re-route produced routes but none were applied to links.");
+  }
   layoutGraph.edges = routes;
+}
+
+/**
+ * Defer re-routing until JointJS commits the final drag position.
+ * @param {string | null} elementId
+ */
+function queueDragReroute(elementId) {
+  if (!activeView?.options.editable) return;
+  if (activeView.rerouteTimer) clearTimeout(activeView.rerouteTimer);
+  activeView.rerouteTimer = setTimeout(() => {
+    if (!activeView) return;
+    activeView.rerouteTimer = null;
+    requestAnimationFrame(() => {
+      finishDragReroute(elementId).catch((err) => console.warn("Re-route failed:", err));
+    });
+  }, 16);
+}
+
+/**
+ * @param {string | null} elementId
+ */
+async function finishDragReroute(elementId) {
+  if (!activeView) return;
+  const { graph, layoutGraph, options, paper } = activeView;
+  syncLayoutNodePositions(graph, layoutGraph);
+
+  if (options.autoReroute) {
+    await rerouteActiveGraph();
+  } else if (elementId) {
+    stretchConnectedLinks(graph, elementId);
+    refreshLinkViews(paper, graph);
+    return;
+  }
+
+  refreshLinkViews(paper, graph);
 }
 
 /**
@@ -224,16 +284,6 @@ export async function applyViewerOptions(patch) {
 export function getLiveCompartmentPositions() {
   if (!activeView) return null;
   return captureCompartmentPositions(activeView.graph);
-}
-
-function scheduleReroute() {
-  if (!activeView?.options.autoReroute) return;
-  if (activeView.rerouteTimer) clearTimeout(activeView.rerouteTimer);
-  activeView.rerouteTimer = setTimeout(() => {
-    if (!activeView) return;
-    activeView.rerouteTimer = null;
-    rerouteActiveGraph().catch((err) => console.warn("Re-route failed:", err));
-  }, 280);
 }
 
 export function setHighlight(nodeId) {

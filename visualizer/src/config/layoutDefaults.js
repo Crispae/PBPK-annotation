@@ -5,10 +5,10 @@ export const semanticLayout = {
   titleBand: 8,
   bloodColumnWidth: 52,
   centerColumnWidth: 320,
-  columnGap: 56,
-  rowGap: 28,
-  intraGap: 16,
-  totalWidth: 520,
+  columnGap: 72,
+  rowGap: 44,
+  intraGap: 24,
+  totalWidth: 640,
   trackFractions: {
     venous: 0.15,
     lymph: 0.28,
@@ -21,10 +21,10 @@ export const semanticLayout = {
 };
 
 export const edgeRouting = {
-  laneSpacing: 9,
-  channelPad: 12,
+  laneSpacing: 12,
+  channelPad: 20,
   gutter: 12,
-  channelLaneStep: 6,
+  channelLaneStep: 10,
   maxPerChannel: 4,
 };
 

@@ -1,0 +1,159 @@
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix pbpkg: <https://w3id.org/pbpkg#> .
+@prefix sbml: <https://w3id.org/pbpk-rdf/sbml#> .
+
+# Materialized model features (added by validation backend before SHACL evaluation).
+
+pbpkg:nodeCount a owl:DatatypeProperty ; rdfs:label "node count"@en .
+pbpkg:organCount a owl:DatatypeProperty ; rdfs:label "organ count"@en .
+pbpkg:tissueCount a owl:DatatypeProperty ; rdfs:label "tissue count"@en .
+pbpkg:edgeCount a owl:DatatypeProperty ; rdfs:label "edge count"@en .
+pbpkg:unmappedRoleRatio a owl:DatatypeProperty ; rdfs:label "unmapped role ratio"@en .
+pbpkg:hasBloodPools a owl:DatatypeProperty ; rdfs:label "has blood pools"@en .
+pbpkg:hasVenous a owl:DatatypeProperty ; rdfs:label "has venous pool"@en .
+pbpkg:hasArterial a owl:DatatypeProperty ; rdfs:label "has arterial pool"@en .
+pbpkg:hasLiver a owl:DatatypeProperty ; rdfs:label "has liver"@en .
+pbpkg:hasPortal a owl:DatatypeProperty ; rdfs:label "has portal organ"@en .
+pbpkg:hasGIAbsorption a owl:DatatypeProperty ; rdfs:label "has GI absorption"@en .
+pbpkg:hasLymph a owl:DatatypeProperty ; rdfs:label "has lymph"@en .
+pbpkg:hasBileLoop a owl:DatatypeProperty ; rdfs:label "has bile loop"@en .
+pbpkg:isMinimalPBPK a owl:DatatypeProperty ; rdfs:label "is minimal PBPK"@en .
+pbpkg:isWholeBody a owl:DatatypeProperty ; rdfs:label "is whole body PBPK"@en .
+pbpkg:focusOrganSet a owl:DatatypeProperty ; rdfs:label "focus organ set"@en .
+pbpkg:layoutRole a owl:DatatypeProperty ; rdfs:label "layout role"@en .
+pbpkg:semanticType a owl:DatatypeProperty ; rdfs:label "semantic type"@en .
+
+pbpkg:profileId a owl:AnnotationProperty ; rdfs:label "representation profile id"@en .
+pbpkg:profilePriority a owl:AnnotationProperty ; rdfs:label "profile priority"@en .
+pbpkg:profileDescription a owl:AnnotationProperty ; rdfs:label "profile description"@en .
+pbpkg:recommendedScaffold a owl:AnnotationProperty ; rdfs:label "recommended scaffold key"@en .
+pbpkg:recommendedProfile a owl:AnnotationProperty ; rdfs:label "recommended profile id"@en .
+
+# --- Representation profile shapes (match materialized model features) ---
+
+pbpkg:WholeBodyStandardModelShape a sh:NodeShape ;
+    sh:targetClass sbml:Model ;
+    pbpkg:profileId "whole_body_standard" ;
+    pbpkg:profilePriority "10" ;
+    pbpkg:recommendedScaffold "whole_body_classic" ;
+    pbpkg:profileDescription "Whole-body PBPK with blood pools and ontology-supported mapping." ;
+    sh:sparql [
+        sh:message "Matches whole-body standard profile." ;
+        sh:select """
+            PREFIX pbpkg: <https://w3id.org/pbpkg#>
+            SELECT $this WHERE {
+                $this pbpkg:hasBloodPools true ;
+                       pbpkg:isWholeBody true ;
+                       pbpkg:unmappedRoleRatio ?ratio .
+                FILTER (?ratio <= 0.2)
+            }
+        """ ;
+    ] .
+
+pbpkg:WholeBodyGIModelShape a sh:NodeShape ;
+    sh:targetClass sbml:Model ;
+    pbpkg:profileId "whole_body_gi_first_pass" ;
+    pbpkg:profilePriority "12" ;
+    pbpkg:recommendedScaffold "whole_body_with_gi" ;
+    pbpkg:profileDescription "Whole-body with GI absorption and portal/liver first-pass." ;
+    sh:sparql [
+        sh:message "Matches whole-body GI first-pass profile." ;
+        sh:select """
+            PREFIX pbpkg: <https://w3id.org/pbpkg#>
+            SELECT $this WHERE {
+                $this pbpkg:hasBloodPools true ;
+                       pbpkg:hasGIAbsorption true ;
+                       pbpkg:unmappedRoleRatio ?ratio .
+                FILTER (?ratio <= 0.25)
+            }
+        """ ;
+    ] .
+
+pbpkg:WholeBodyLymphModelShape a sh:NodeShape ;
+    sh:targetClass sbml:Model ;
+    pbpkg:profileId "whole_body_lymph" ;
+    pbpkg:profilePriority "14" ;
+    pbpkg:recommendedScaffold "whole_body_with_lymph" ;
+    pbpkg:profileDescription "Whole-body with lymphatic return paths." ;
+    sh:sparql [
+        sh:message "Matches whole-body lymph profile." ;
+        sh:select """
+            PREFIX pbpkg: <https://w3id.org/pbpkg#>
+            SELECT $this WHERE {
+                $this pbpkg:hasBloodPools true ;
+                       pbpkg:hasLymph true ;
+                       pbpkg:unmappedRoleRatio ?ratio .
+                FILTER (?ratio <= 0.25)
+            }
+        """ ;
+    ] .
+
+pbpkg:MinimalPBPKModelShape a sh:NodeShape ;
+    sh:targetClass sbml:Model ;
+    pbpkg:profileId "minimal_or_sparse_pbpk" ;
+    pbpkg:profilePriority "30" ;
+    pbpkg:recommendedScaffold "minimal_pbpk" ;
+    pbpkg:profileDescription "Small/minimal PBPK with reduced compartment granularity." ;
+    sh:sparql [
+        sh:message "Matches minimal/sparse PBPK profile." ;
+        sh:select """
+            PREFIX pbpkg: <https://w3id.org/pbpkg#>
+            SELECT $this WHERE {
+                $this pbpkg:isMinimalPBPK true .
+            }
+        """ ;
+    ] .
+
+pbpkg:OrganFocusedModelShape a sh:NodeShape ;
+    sh:targetClass sbml:Model ;
+    pbpkg:profileId "organ_focused_or_unmapped" ;
+    pbpkg:profilePriority "80" ;
+    pbpkg:recommendedScaffold "organ_focused_pbpk" ;
+    pbpkg:profileDescription "Organ-focused or weakly mapped model." ;
+    sh:sparql [
+        sh:message "Matches organ-focused profile." ;
+        sh:select """
+            PREFIX pbpkg: <https://w3id.org/pbpkg#>
+            SELECT $this WHERE {
+                $this pbpkg:focusOrganSet true ;
+                       pbpkg:unmappedRoleRatio ?ratio .
+                FILTER (?ratio <= 0.6)
+            }
+        """ ;
+    ] .
+
+pbpkg:GenericFallbackModelShape a sh:NodeShape ;
+    sh:targetClass sbml:Model ;
+    pbpkg:profileId "generic_fallback" ;
+    pbpkg:profilePriority "999" ;
+    pbpkg:recommendedScaffold "whole_body_classic" ;
+    pbpkg:profileDescription "Safe fallback for arbitrary PBPK graphs." ;
+    sh:sparql [
+        sh:message "Generic fallback always matches." ;
+        sh:select """
+            SELECT $this WHERE { $this ?p ?o }
+        """ ;
+    ] .
+
+# --- Data quality shapes ---
+
+pbpkg:ModelHasCompartmentsShape a sh:NodeShape ;
+    sh:targetClass sbml:Model ;
+    sh:property [
+        sh:path sbml:hasCompartment ;
+        sh:minCount 1 ;
+        sh:message "PBPK model must have at least one compartment." ;
+    ] .
+
+pbpkg:CompartmentHasOntologyShape a sh:NodeShape ;
+    sh:targetClass sbml:Compartment ;
+    sh:severity sh:Warning ;
+    sh:property [
+        sh:path <https://w3id.org/pbpk-rdf/schema#hasOntologyClass> ;
+        sh:minCount 1 ;
+        sh:message "Compartment should have a PBPKO ontology class for semantic layout." ;
+    ] .

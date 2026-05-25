@@ -15,6 +15,8 @@ import {
 
 const { channelPad: CHANNEL_PAD } = edgeRouting;
 const FACE_PAD = 4;
+const OBSTACLE_PAD = 14;
+const BEND_PENALTY = 18;
 
 /**
  * Route all edges with 90° bends only; stagger lanes per departure bus.
@@ -24,6 +26,7 @@ const FACE_PAD = 4;
  */
 export function routeAllEdgesOrthogonal(nodesById, edges, _layoutCfg = {}) {
   const laneMap = assignLanes(nodesById, edges);
+  const allNodes = Object.values(nodesById).filter(hasGeometry);
 
   return edges.map((edge) => {
     const from = nodesById[edge.from];
@@ -33,7 +36,12 @@ export function routeAllEdgesOrthogonal(nodesById, edges, _layoutCfg = {}) {
     }
     const lane = laneMap.get(edge) || { laneOffset: 0, channelOffset: 0, index: 0, count: 1 };
     const routeType = classifyRoute(from, to);
-    const points = simplifyPath(buildPath(from, to, routeType, lane));
+    const points = avoidNodeObstacles(
+      simplifyPath(buildPath(from, to, routeType, lane)),
+      from,
+      to,
+      allNodes
+    );
     return {
       ...edge,
       routeType,
@@ -41,6 +49,98 @@ export function routeAllEdgesOrthogonal(nodesById, edges, _layoutCfg = {}) {
       labelPoint: labelPointOnPath(points, { from, to }),
     };
   });
+}
+
+/**
+ * Replace paths that run through unrelated compartments with an obstacle-aware
+ * Manhattan route. Endpoints are allowed to touch only their source/target boxes.
+ * @param {Array<{x:number,y:number}>} points
+ * @param {LayoutNode} from
+ * @param {LayoutNode} to
+ * @param {Array<LayoutNode>} allNodes
+ */
+export function avoidNodeObstacles(points, from, to, allNodes) {
+  if (points.length < 2) return points;
+  const obstacles = allNodes.filter((node) => node.id !== from.id && node.id !== to.id);
+  if (!pathIntersectsObstacles(points, obstacles)) return points;
+
+  const routed = routeManhattanAroundObstacles(points[0], points[points.length - 1], obstacles);
+  return routed.length >= 2 ? simplifyPath(routed) : points;
+}
+
+/**
+ * @param {{x:number,y:number}} start
+ * @param {{x:number,y:number}} end
+ * @param {Array<LayoutNode>} obstacles
+ */
+function routeManhattanAroundObstacles(start, end, obstacles) {
+  const rects = obstacles.map((node) => expandRect(node, OBSTACLE_PAD));
+  const xs = uniqueSorted([start.x, end.x]);
+  const ys = uniqueSorted([start.y, end.y]);
+
+  if (rects.length) {
+    const minX = Math.min(start.x, end.x, ...rects.map((r) => r.x)) - OBSTACLE_PAD * 2;
+    const maxX = Math.max(start.x, end.x, ...rects.map((r) => r.x + r.width)) + OBSTACLE_PAD * 2;
+    const minY = Math.min(start.y, end.y, ...rects.map((r) => r.y)) - OBSTACLE_PAD * 2;
+    const maxY = Math.max(start.y, end.y, ...rects.map((r) => r.y + r.height)) + OBSTACLE_PAD * 2;
+    xs.push(minX, maxX);
+    ys.push(minY, maxY);
+  }
+
+  for (const rect of rects) {
+    xs.push(rect.x, rect.x + rect.width);
+    ys.push(rect.y, rect.y + rect.height);
+  }
+
+  const gridXs = uniqueSorted(xs);
+  const gridYs = uniqueSorted(ys);
+  const startKey = pointKey(start);
+  const endKey = pointKey(end);
+  /** @type {Map<string, {x:number,y:number}>} */
+  const pointsByKey = new Map();
+  for (const x of gridXs) {
+    for (const y of gridYs) {
+      pointsByKey.set(pointKey({ x, y }), { x, y });
+    }
+  }
+
+  /** @type {Map<string, {cost:number, estimate:number, previous:string|null, direction:string|null}>} */
+  const state = new Map([[startKey, { cost: 0, estimate: manhattan(start, end), previous: null, direction: null }]]);
+  /** @type {Set<string>} */
+  const open = new Set([startKey]);
+  /** @type {Set<string>} */
+  const closed = new Set();
+
+  while (open.size) {
+    const currentKey = bestOpenKey(open, state);
+    if (!currentKey) break;
+    if (currentKey === endKey) return reconstructPath(currentKey, state, pointsByKey);
+    open.delete(currentKey);
+    closed.add(currentKey);
+
+    const current = pointsByKey.get(currentKey);
+    const currentState = state.get(currentKey);
+    if (!current || !currentState) continue;
+
+    for (const next of neighbors(current, gridXs, gridYs, rects)) {
+      const nextKey = pointKey(next.point);
+      if (closed.has(nextKey)) continue;
+      const bendCost =
+        currentState.direction && currentState.direction !== next.direction ? BEND_PENALTY : 0;
+      const nextCost = currentState.cost + manhattan(current, next.point) + bendCost;
+      const previous = state.get(nextKey);
+      if (previous && previous.cost <= nextCost) continue;
+      state.set(nextKey, {
+        cost: nextCost,
+        estimate: nextCost + manhattan(next.point, end),
+        previous: currentKey,
+        direction: next.direction,
+      });
+      open.add(nextKey);
+    }
+  }
+
+  return [];
 }
 
 /**
@@ -326,6 +426,157 @@ function offsetMidpoint(startX, endX, clearance) {
     return endX + Math.sign(midX - endX || startX - endX || -1) * clearance;
   }
   return midX;
+}
+
+/** @param {unknown} node */
+function hasGeometry(node) {
+  return (
+    node &&
+    Number.isFinite(node.x) &&
+    Number.isFinite(node.y) &&
+    Number.isFinite(node.width) &&
+    Number.isFinite(node.height)
+  );
+}
+
+/**
+ * @param {LayoutNode} node
+ * @param {number} pad
+ */
+function expandRect(node, pad) {
+  return {
+    x: node.x - pad,
+    y: node.y - pad,
+    width: node.width + pad * 2,
+    height: node.height + pad * 2,
+  };
+}
+
+/**
+ * @param {Array<{x:number,y:number}>} points
+ * @param {Array<LayoutNode>} obstacles
+ */
+function pathIntersectsObstacles(points, obstacles) {
+  const rects = obstacles.map((node) => expandRect(node, 1));
+  for (let i = 0; i < points.length - 1; i += 1) {
+    if (rects.some((rect) => segmentIntersectsRect(points[i], points[i + 1], rect))) return true;
+  }
+  return false;
+}
+
+/**
+ * @param {{x:number,y:number}} a
+ * @param {{x:number,y:number}} b
+ * @param {{x:number,y:number,width:number,height:number}} rect
+ */
+function segmentIntersectsRect(a, b, rect) {
+  const eps = 0.001;
+  const left = rect.x + eps;
+  const right = rect.x + rect.width - eps;
+  const top = rect.y + eps;
+  const bottom = rect.y + rect.height - eps;
+
+  if (Math.abs(a.x - b.x) < 0.5) {
+    const x = a.x;
+    if (x <= left || x >= right) return false;
+    const minY = Math.min(a.y, b.y);
+    const maxY = Math.max(a.y, b.y);
+    return maxY > top && minY < bottom;
+  }
+
+  if (Math.abs(a.y - b.y) < 0.5) {
+    const y = a.y;
+    if (y <= top || y >= bottom) return false;
+    const minX = Math.min(a.x, b.x);
+    const maxX = Math.max(a.x, b.x);
+    return maxX > left && minX < right;
+  }
+
+  return true;
+}
+
+/**
+ * @param {{x:number,y:number}} point
+ */
+function pointKey(point) {
+  return `${roundCoord(point.x)},${roundCoord(point.y)}`;
+}
+
+/** @param {number} value */
+function roundCoord(value) {
+  return Math.round(value * 100) / 100;
+}
+
+/** @param {Array<number>} values */
+function uniqueSorted(values) {
+  return [...new Set(values.map(roundCoord))].sort((a, b) => a - b);
+}
+
+/**
+ * @param {{x:number,y:number}} a
+ * @param {{x:number,y:number}} b
+ */
+function manhattan(a, b) {
+  return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+}
+
+/**
+ * @param {Set<string>} open
+ * @param {Map<string, {estimate:number}>} state
+ */
+function bestOpenKey(open, state) {
+  let best = null;
+  let bestEstimate = Infinity;
+  for (const key of open) {
+    const estimate = state.get(key)?.estimate ?? Infinity;
+    if (estimate < bestEstimate) {
+      best = key;
+      bestEstimate = estimate;
+    }
+  }
+  return best;
+}
+
+/**
+ * @param {{x:number,y:number}} point
+ * @param {Array<number>} xs
+ * @param {Array<number>} ys
+ * @param {Array<{x:number,y:number,width:number,height:number}>} rects
+ */
+function neighbors(point, xs, ys, rects) {
+  const out = [];
+  const xi = xs.indexOf(roundCoord(point.x));
+  const yi = ys.indexOf(roundCoord(point.y));
+  const candidates = [
+    xi > 0 ? { point: { x: xs[xi - 1], y: point.y }, direction: "h" } : null,
+    xi < xs.length - 1 ? { point: { x: xs[xi + 1], y: point.y }, direction: "h" } : null,
+    yi > 0 ? { point: { x: point.x, y: ys[yi - 1] }, direction: "v" } : null,
+    yi < ys.length - 1 ? { point: { x: point.x, y: ys[yi + 1] }, direction: "v" } : null,
+  ].filter(Boolean);
+
+  for (const candidate of candidates) {
+    if (!rects.some((rect) => segmentIntersectsRect(point, candidate.point, rect))) {
+      out.push(candidate);
+    }
+  }
+  return out;
+}
+
+/**
+ * @param {string} endKey
+ * @param {Map<string, {previous:string|null}>} state
+ * @param {Map<string, {x:number,y:number}>} pointsByKey
+ */
+function reconstructPath(endKey, state, pointsByKey) {
+  const out = [];
+  let key = endKey;
+  while (key) {
+    const point = pointsByKey.get(key);
+    if (!point) break;
+    out.push(point);
+    key = state.get(key)?.previous ?? null;
+  }
+  return out.reverse();
 }
 
 /**

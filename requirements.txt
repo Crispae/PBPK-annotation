@@ -1,3 +1,10 @@
 morph-kgc
 rdflib
 rapidfuzz
+fastapi
+uvicorn[standard]
+pyshacl
+pydantic
+python-multipart
+pytest
+httpx

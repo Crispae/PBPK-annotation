@@ -1,5 +1,6 @@
 import ELK from "elkjs/lib/elk.bundled.js";
 import { simplifyPath } from "../layout/geometry.js";
+import { avoidNodeObstacles } from "./orthogonalRoutes.js";
 
 const elk = new ELK();
 
@@ -73,6 +74,8 @@ export function getElkGraph(graph, fixedPositions) {
  */
 export async function computeFullGraphElkRoutes(graph, semanticPositions) {
   const elkGraph = getElkGraph(graph, semanticPositions);
+  const nodesById = buildRouteNodesById(graph, semanticPositions);
+  const allNodes = Object.values(nodesById);
 
   let elkResult;
   try {
@@ -92,8 +95,18 @@ export async function computeFullGraphElkRoutes(graph, semanticPositions) {
 
     const sourceId = edge.sources[0];
     const targetId = edge.targets[0];
+    const from = nodesById[sourceId];
+    const to = nodesById[targetId];
     const section = sections[0];
-    const points = simplifyPath([section.startPoint, ...(section.bendPoints || []), section.endPoint]);
+    const points =
+      from && to
+        ? avoidNodeObstacles(
+            simplifyPath([section.startPoint, ...(section.bendPoints || []), section.endPoint]),
+            from,
+            to,
+            allNodes
+          )
+        : simplifyPath([section.startPoint, ...(section.bendPoints || []), section.endPoint]);
     if (points.length < 2) continue;
 
     routes.push({
@@ -106,6 +119,29 @@ export async function computeFullGraphElkRoutes(graph, semanticPositions) {
   }
 
   return routes;
+}
+
+/**
+ * @param {import('@joint/core').dia.Graph} graph
+ * @param {Record<string, { x: number, y: number, width?: number, height?: number }>} semanticPositions
+ */
+function buildRouteNodesById(graph, semanticPositions) {
+  /** @type {Record<string, {id:string,x:number,y:number,width:number,height:number}>} */
+  const nodesById = {};
+  graph.getElements().forEach((element) => {
+    if (String(element.id).startsWith("__")) return;
+    const id = String(element.id);
+    const size = element.size();
+    const pos = semanticPositions[id] ?? element.position();
+    nodesById[id] = {
+      id,
+      x: pos.x,
+      y: pos.y,
+      width: pos.width ?? size.width,
+      height: pos.height ?? size.height,
+    };
+  });
+  return nodesById;
 }
 
 /**
